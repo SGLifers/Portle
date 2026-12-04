@@ -40,11 +40,23 @@ process-local temporary credentials succeeded: release8b27cf028d00bfa133f04619,
 CI can now reuse the new inputs. Deploy preflight rejects incomplete rosters or
 route-enabled recipes paired with old surface-only scenes.
 
-Remaining at this milestone: publish source, verify automatic Actions deployment,
-then run pipeline/verify.py --strategy atlas-progressive-v3 --expect-connections
-against that release. Record actual results below. Preserve old releases,
-today's frozen puzzle, existing host settings/timezone and player data. Production
-host activation/timezone and SNS subscriber remain unresolved as before.
+Source published to main throughf626ffd. Automatic Actions deployment passed:
+https://github.com/SGLifers/Portle/actions/runs/47448569433
+Release9fddf717443819c008620660 reused all30 enriched inputs and regenerated14/14
+days. pipeline/verify.py --strategy atlas-progressive-v3 --expect-connections
+passed for14 days/84 playable images and8827 rendered connections in that buffer,
+including authentication, six turns, restart and outage retention. Dead letters
+empty. Logs: verify-live-routes.log and deploy-routes.log under .local/pipeline.
+
+Actual Linux Lambda output retrieved, checksum verified and visually inspected:
+.local/pipeline/live-route-preview.png. It shows Stadium's155 connections and
+solid bold axes; pixel checks found3323 red-axis pixels and3173 green-axis pixels.
+Private validation script/log: live-route-preview.py/log in that directory.
+Published source audit passed: no deployment secrets, raw assets or runtime files.
+
+Old releases, today's frozen puzzle, host settings/timezone and player data are
+preserved. Production host activation/timezone and SNS subscriber remain unresolved
+as before; disposable validation deliberately suppresses host-health ACKs.
 
 ## Reference styling and route request — 2026-12-04
 
