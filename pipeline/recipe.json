@@ -1,12 +1,15 @@
 {
-  "version":"atlas-progressive-v1",
+  "version":"atlas-progressive-v2",
   "width":1280,
   "height":800,
   "fov":47,
   "minimum":4,
   "distribution":"progressive",
   "fixedCamera":false,
-  "background":"#0d141d",
-  "color":"#60cbbf",
-  "outline":"#91ffe8"
+  "background":"#363636",
+  "color":"#df2d87",
+  "backColor":"#8529e7",
+  "outline":"#a83a8d",
+  "axes":true,
+  "grid":{"enabled":true,"major":"#646464","minor":"#565656"}
 }

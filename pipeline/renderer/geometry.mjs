@@ -1,0 +1,35 @@
+// Unreal is Z-up; the screenshot camera uses Three's Y-up coordinates.
+export const viewPoint=p=>[p[0],p[2],p[1]];
+const add=(a,b)=>a.map((v,i)=>v+b[i]);
+const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const scale=(a,n)=>a.map(v=>v*n);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
+
+export function portalGeometry(node){
+  const center=viewPoint(node.position),right=scale(viewPoint(node.right),node.width/2),up=scale(viewPoint(node.up),node.height/2);
+  const outline=node.shape==='circle'
+    ?Array.from({length:48},(_,i)=>add(add(center,scale(right,Math.cos(i/48*Math.PI*2))),scale(up,Math.sin(i/48*Math.PI*2))))
+    :[sub(sub(center,right),up),sub(add(center,right),up),add(add(center,right),up),add(sub(center,right),up)];
+  // Swapping Y/Z reverses handedness. Wind faces toward the actual wall normal
+  // so pink/purple describe a consistent physical side, including floor portals.
+  const normal=viewPoint(node.normal),facing=dot(cross(sub(outline[1],center),sub(outline[2],center)),normal);
+  if(!Number.isFinite(facing)||Math.abs(facing)<1e-12)throw Error('Invalid portal orientation');
+  const indices=[];
+  for(let i=0;i<outline.length;i++){
+    const a=i+1,b=(i+1)%outline.length+1;
+    indices.push(0,...(facing>0?[a,b]:[b,a]));
+  }
+  return {vertices:[...center,...outline.flat()],outline,indices};
+}
+
+export function guideLayout(min,max){
+  const span=max.map((v,i)=>v-min[i]);
+  const radius=Math.max(1,Math.hypot(...span)/2);
+  const desired=Math.max(40,Math.hypot(span[0],span[2])*6);
+  const unit=10**Math.floor(Math.log10(desired/60));
+  const step=[1,2,5,10].find(n=>n*unit>=desired/60)*unit;
+  const divisions=Math.ceil(desired/step);
+  // Recenter orientation guides on the map. No map coordinates are printed.
+  return {size:divisions*step,divisions,origin:[(min[0]+max[0])/2,min[1]-Math.max(.5,radius*.015),(min[2]+max[2])/2]};
+}

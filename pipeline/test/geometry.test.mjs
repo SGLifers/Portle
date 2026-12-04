@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {portalGeometry,viewPoint,guideLayout} from '../renderer/geometry.mjs';
+const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+
+test('front faces follow source normals for vertical, horizontal, and reversed portals',()=>{
+  for(const [normal,right,up] of [
+    [[1,0,0],[0,1,0],[0,0,1]],
+    [[-1,0,0],[0,1,0],[0,0,1]],
+    [[0,0,1],[1,0,0],[0,1,0]],
+    [[0,0,-1],[1,0,0],[0,1,0]],
+  ])for(const shape of ['rectangle','circle']){
+    const geometry=portalGeometry({position:[10,-20,30],width:4,height:6,normal,right,up,shape});
+    const points=Array.from({length:geometry.vertices.length/3},(_,i)=>geometry.vertices.slice(i*3,i*3+3));
+    for(let i=0;i<geometry.indices.length;i+=3){
+      const [a,b,c]=geometry.indices.slice(i,i+3).map(n=>points[n]);
+      const n=cross(sub(b,a),sub(c,a));
+      assert.ok(n.reduce((sum,v,j)=>sum+v*viewPoint(normal)[j],0)>0,'Triangle faces away from source normal');
+    }
+    assert.deepEqual(points[0],[10,30,-20]);
+  }
+});
+
+test('grid stays below the map and scales without disclosing coordinates',()=>{
+  for(const size of [1,100,2000]){
+    const min=[-size,-size/2,-size],max=[size,size/2,size],layout=guideLayout(min,max);
+    assert.ok(layout.origin[1]<min[1]);assert.ok(layout.size>Math.hypot(2*size,2*size));
+    assert.ok(layout.divisions>0&&layout.divisions<=60);assert.deepEqual([layout.origin[0],layout.origin[2]],[0,0]);
+  }
+});

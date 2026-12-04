@@ -1,5 +1,35 @@
 # Portle handoff — 2026-11-03
 
+## Reference styling and route request — 2026-12-04
+
+User requested axes/colors like a supplied Blender screenshot, plus "portal
+routes." Implemented atlas-progressive-v2 with charcoal background, gray major/
+minor grid, red/green ground axes and camera-aligned XYZ corner indicator. Pink
+front/purple back faces follow source normals. Corrected triangle winding after
+the Unreal-to-Three Y/Z swap for consistent colors on walls and floor portals.
+The guide plane is recentered below map bounds and prints no coordinates.
+Guides are hidden during portal visibility checks, preventing decorative grid
+pixels from hiding a failed clue. Camera selection and six-clue reveal groups
+remain the same. No Discord board or data changes.
+
+Seven Node tests pass, including vertical/horizontal/reversed normal winding
+and guide coverage. All30 real scenes rendered180 distinct nonblank PNGs with
+complete final coverage: .local/pipeline/check-all-style.log. Real Stadium
+captures visually checked: .local/pipeline/stadium-style-final/review.json.
+Deliberately invisible portals with grid/axes enabled still fail rendering;
+private check script .local/pipeline/style-quality.mjs passed.
+
+Asked whether "routes" means travel connections or portal surface outlines;
+answer remains pending. Existing private minimal scenes contain nodes only, no
+edges, and this Atlas checkout has no compiled scenes/route graphs. Inspected
+Atlas's collision-checked edge generation: cannot infer valid travel from node
+positions alone. Do not fabricate connections or claim routes are rendered.
+Portle surface outlines remain enabled. Route changes await clarification/data.
+
+Style source is being published through the existing authorized renderer workflow;
+record the actual deployment result below once verified. Host activation/timezone
+and alert subscriber from the earlier rollout remain unverified.
+
 ## Automated clue pipeline — 2026-12-04
 
 User authorized implementation, testing and AWS deployment. Their corrected

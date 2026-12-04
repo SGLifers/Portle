@@ -37,6 +37,19 @@ mode, colors, and progressive distribution. The rendering code is in
 Increment the recipe's `version` when changing clue strategy so the private
 schedule records describe that strategy clearly.
 
+The `atlas-progressive-v2` style uses a charcoal background, a gray ground grid,
+red/green ground axes, and a camera-aligned X/Y/Z corner indicator. Pink and purple
+show the two physical sides of a portal wall; they are not random categories or
+portal-pair assignments. Triangle winding follows each source wall's normal,
+including horizontal portals. The grid is centered below the map as an orientation
+guide and does not display world coordinates. `axes`, `grid.enabled`, `color`,
+`backColor`, and `outline` can be adjusted in the recipe.
+
+Portal visibility checks run before guides are drawn, so the grid and axis widget
+cannot conceal a blank clue. Portal-only source scenes currently contain no
+travel-route graph. A travel-route overlay requires separately validated route
+data; portal position alone does not prove a clear or traversable connection.
+
 Push a change under `pipeline/` to `main`. The **Deploy clue renderer** GitHub
 Actions workflow tests and deploys through a repository/branch-restricted OIDC
 role, then waits for the new buffer. There are no permanent AWS keys in GitHub.
