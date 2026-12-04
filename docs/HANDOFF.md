@@ -1,57 +1,50 @@
 # Portle handoff — 2026-11-03
 
-## Restored travel connections and bold center axes — in progress 2026-12-04
+## Restored travel connections and bold center axes — 2026-12-04
 
 User clarified routes means the earlier travel connections and requested bolder
-central axes. Restored the exact Atlas portal-edge overlay (approach/aim position
-to destination wall), not guessed nearest-neighbor lines. Source is regenerated
-using Atlas's existing FeatureExporter/compile_scene/finalize pipeline against
-the read-only installed game. No Atlas tracked code, game files or workers changed.
-New Windows RouteExport wrapper and prepare_routes.py stay in Portle; temporary
-full meshes/graphs stay ignored under .local/pipeline/routes. Installed executable
-hash independently rechecked against the pinned reader; matches. New preparation
-tool also checks the build before reuse. Use Python -X utf8 on Windows because
-some package JSON contains Unicode not representable in the default code page.
+central axes. Restored Atlas's portal-edge overlay (approach/aim position to the
+destination wall), using its existing FeatureExporter/compile_scene/finalize
+pipeline against the read-only installed game. No Atlas tracked code, game files
+or workers changed. Installed executable hash independently matches the pinned
+reader; new preparation also checks the build. Use Python -X utf8 on Windows.
 
-Atlas IDs/transforms match the minimal screenshot scenes. attach_routes checks
+New RouteExport wrapper and prepare_routes.py stay in Portle. Temporary meshes
+and full graphs stay ignored under .local/pipeline/routes. Source imports check
 root, complete enabled portal set, transforms/sizes, geometry/streaming/brush
-coverage, then copies only portal connection segments/provenance. No meshes,
-walk/jump estimates or map labels enter renderer inputs. Stadium rebuilt with54
-walls/155 portal connections; six local renders show0/4/20/57/103/155 connections
-as endpoints unlock. Both endpoints must be visible; route data fails closed
-when missing or malformed. Asset collision checks are not live-game measurements.
+coverage, then copy only portal connection segments/provenance. All30 maps:
+4241 authored walls,15832 directed portal connections. Asset collision checks
+are not live-game measurements. Both endpoints must be revealed before an edge
+is drawn. Walking/jump estimates, map labels and instructions are omitted.
 
-Native WebGL line width was fixed at one pixel. Added clip-space stroke quads
-for3.5pixel central red/green axes with dark borders. Grid no longer writes depth,
-avoiding dotted axes from overlapping grid depth. Portal quality checks exclude
-all guides and route lines. Actual Stadium captures inspected; final preview in
-.local/pipeline/stadium-routes-final/review.json. Deliberately invisible portals
-with grid/bold axes/actual first-clue routes enabled still fail the render check.
+Native WebGL lines were fixed at one pixel. Clip-space stroke quads now draw
+3.5pixel central red/green axes with dark borders. Grid no longer writes depth,
+avoiding dotted axes. Quality checks exclude all guides and route lines.
+Real Stadium renders inspected:54 walls, final155 portal connections; successive
+clues show0/4/20/57/103/155 connections. Preview: stadium-routes-final/review.json
+under .local/pipeline. Invisible portals still fail rendering with guides and
+actual routes enabled.
 
-Local validation: Python183 tests OK with3 skips (180 passed), nine Node tests
-passed. Four added source-import tests verify coverage/identity/path rejection;
-route visibility tests prevent hidden endpoints. Logs tests-routes-full.log and
-prepare-routes.log under .local/pipeline. No live Discord or production DB access.
+Validation: Python183 tests OK with3 skips (180 passed), nine Node tests passed.
+All30 real scenes rendered180 distinct nonblank PNGs with exact final portal/
+connection coverage. Logs: tests-routes-full.log, check-route-maps.log and
+routes-review/review.json under .local/pipeline. No live Discord or production
+DB access. Long-running preparations/render checks have finished successfully.
+Large graphs used bounded CPU affinity; Outskirts/Sanctum prefetch used isolated
+caches and atomically published completed graphs. Total at most4CPUs.
 
-STILL RUNNING: exec session47427, prepare_routes.py with affinity CPUs0/1,
-OPENBLAS_NUM_THREADS=1, OMP_NUM_THREADS=1, PYTHONUTF8=1. Working through the full
-thirty-map source roster; Fracture457wall graph is currently compiling. Other
-local render/tests capped to CPUs2/3, total at most4. Reuses extraction/compiled
-cache on restart. Command:
-`../PortalAtlas/.venv/Scripts/python.exe -X utf8 pipeline/tools/prepare_routes.py --paks 'C:/Program Files (x86)/Steam/steamapps/common/Splitgate 2/PortalWars2/Content/Paks'`.
-Wait for successful process completion and all30 entries in
-.local/pipeline/scenes-routes/index.json. progress.json is not deployment input.
+Source milestone56a1a9b committed locally. Prepared route-enriched inputs in
+.local/pipeline/scenes-routes. Manual deployment using sgl-admin-sso cached
+process-local temporary credentials succeeded: release8b27cf028d00bfa133f04619,
+30 source maps and14/14 ready days. This initial upload preceded GitHub push;
+CI can now reuse the new inputs. Deploy preflight rejects incomplete rosters or
+route-enabled recipes paired with old surface-only scenes.
 
-REMAINING: render all30 route-enriched scenes, then manually deploy with
-pipeline/deploy.py (default scenes is now .local/pipeline/scenes-routes), using
-sgl-admin-sso CLI cached temporary credentials if SDK SSO refresh still fails.
-This initial upload must precede GitHub push: current S3 source set lacks routes.
-Deploy preflight rejects incomplete rosters and --reuse-scenes without route
-metadata. Then push source to main, verify Actions rebuilds buffer from enriched
-inputs, and run pipeline/verify.py --strategy atlas-progressive-v3
---expect-connections. Update this handoff with actual results. Keep old releases,
-today's frozen puzzle, existing host settings/timezone and player data intact.
-Production host activation/timezone and SNS subscriber remain unresolved as before.
+Remaining at this milestone: publish source, verify automatic Actions deployment,
+then run pipeline/verify.py --strategy atlas-progressive-v3 --expect-connections
+against that release. Record actual results below. Preserve old releases,
+today's frozen puzzle, existing host settings/timezone and player data. Production
+host activation/timezone and SNS subscriber remain unresolved as before.
 
 ## Reference styling and route request — 2026-12-04
 
