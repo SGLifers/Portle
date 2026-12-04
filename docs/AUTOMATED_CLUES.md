@@ -37,18 +37,24 @@ mode, colors, and progressive distribution. The rendering code is in
 Increment the recipe's `version` when changing clue strategy so the private
 schedule records describe that strategy clearly.
 
-The `atlas-progressive-v2` style uses a charcoal background, a gray ground grid,
+The `atlas-progressive-v3` style uses a charcoal background, a gray ground grid,
 red/green ground axes, and a camera-aligned X/Y/Z corner indicator. Pink and purple
 show the two physical sides of a portal wall; they are not random categories or
 portal-pair assignments. Triangle winding follows each source wall's normal,
 including horizontal portals. The grid is centered below the map as an orientation
 guide and does not display world coordinates. `axes`, `grid.enabled`, `color`,
-`backColor`, and `outline` can be adjusted in the recipe.
+`backColor`, and `outline` can be adjusted in the recipe. The central ground axes
+use 3.5-pixel screen-space strokes with dark borders. `grid.axisWidth` controls
+their thickness; native WebGL line width is unsuitable because Chromium fixes it
+at one pixel.
 
-Portal visibility checks run before guides are drawn, so the grid and axis widget
-cannot conceal a blank clue. Portal-only source scenes currently contain no
-travel-route graph. A travel-route overlay requires separately validated route
-data; portal position alone does not prove a clear or traversable connection.
+Portal visibility checks run before guides or route overlays are drawn, so they
+cannot conceal a blank clue. Lavender travel connections restore Atlas's directed
+portal placement overlay. Connections are checked against asset collision proxies,
+terrain, streaming coverage and blocking brushes; they are not measurements of
+live gameplay. Both endpoint portals must be revealed before a connection is
+drawn. Walking/jump estimates, labels and route instructions are omitted.
+`routes.enabled`, `routes.color`, and `routes.opacity` control the overlay.
 
 Push a change under `pipeline/` to `main`. The **Deploy clue renderer** GitHub
 Actions workflow tests and deploys through a repository/branch-restricted OIDC
@@ -131,11 +137,27 @@ two CPUs each, and does not launch or modify the game:
 ../PortalAtlas/.venv/Scripts/python.exe pipeline/tools/prepare_scenes.py `
   --paks 'C:/Program Files (x86)/Steam/steamapps/common/Splitgate 2/PortalWars2/Content/Paks' `
   --output .local/pipeline/scenes
+../PortalAtlas/.venv/Scripts/python.exe -X utf8 pipeline/tools/prepare_routes.py `
+  --paks 'C:/Program Files (x86)/Steam/steamapps/common/Splitgate 2/PortalWars2/Content/Paks'
 ```
+
+The route step reuses Atlas's full collision extraction and graph compiler. It
+checks the pinned executable build, matches every enabled portal and transform
+to the screenshot scene, and stops on incomplete collision/streaming coverage.
+Large Royale maps take longer. Temporary meshes and collision graphs stay under
+`.local/pipeline/routes`; only portal surfaces and checked connection segments
+enter `.local/pipeline/scenes-routes`, the deployment's default source directory.
+The complete thirty-map index is published only after preparation succeeds;
+`--maps MAP_Stadium` is for local inspection, not a partial production rollout.
+Deployment rejects incomplete rosters or route-enabled recipes paired with old
+surface-only scene inputs. Upload new inputs with a manual deployment once;
+subsequent renderer-only updates continue to use `--reuse-scenes` automatically.
 
 Remove the ignored `raw` extraction cache before re-extracting a new game build;
 otherwise it intentionally reuses prior reports. Review the counts and screenshots
-before deploying changed source scenes without `--reuse-scenes`. The bundled
+before deploying changed source scenes without `--reuse-scenes`. Use a fresh
+route extraction/compiled cache after changing the pinned reader or source build.
+The bundled
 roster has thirty maps. Initial extraction matches the previously recorded raw
 wall counts; these are authored portal-wall objects, not a verified live-game
 eligibility count.

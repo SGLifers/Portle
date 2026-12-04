@@ -1,7 +1,8 @@
 import * as THREE from './three.js';
 import {clueCapturePlan} from './atlas-batch.js';
-import {portalGeometry,guideLayout} from './geometry.mjs';
-let renderer,world,camera,plan,objects,guides,gizmo,gizmoCamera,recipe;
+import {portalGeometry,guideLayout,portalConnections,visibleConnections,viewPoint} from './geometry.mjs';
+import {stroke} from './stroke.mjs';
+let renderer,world,camera,plan,objects,guides,gizmo,gizmoCamera,recipe,connections,routeLines;
 
 function orientationGizmo(){
   const scene=new THREE.Scene();
@@ -21,12 +22,15 @@ function groundGuides(bounds){
   const group=new THREE.Group(),layout=guideLayout(bounds.min.toArray(),bounds.max.toArray());
   for(const [density,color,opacity] of [[5,recipe.grid.minor,.12],[1,recipe.grid.major,.3]]){
     const grid=new THREE.GridHelper(layout.size,layout.divisions*density,color,color);
-    grid.material.transparent=true;grid.material.opacity=opacity;group.add(grid);
+    grid.material.transparent=true;grid.material.opacity=opacity;grid.material.depthWrite=false;group.add(grid);
   }
-  for(const [direction,color] of [[[1,0,0],'#a14750'],[[0,0,1],'#638536']]){
+  for(const [direction,color] of [[[1,0,0],'#d65160'],[[0,0,1],'#87b840']]){
     const d=new THREE.Vector3(...direction).multiplyScalar(layout.size/2);
-    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([d.clone().negate(),d]),new THREE.LineBasicMaterial({color,transparent:true,opacity:.8}));
-    line.position.y=.01;group.add(line);
+    const start=d.clone().negate().toArray(),end=d.toArray(),width=recipe.grid.axisWidth||3.5;
+    for(const [tint,pixels,order] of [['#232323',width+2,1],[color,width,2]]){
+      const line=stroke(start,end,tint,pixels,[recipe.width,recipe.height],order);
+      line.position.y=.04;group.add(line);
+    }
   }
   group.position.fromArray(layout.origin);return group;
 }
@@ -48,21 +52,28 @@ window.prepare=(scene,settings,seed)=>{
     world.add(...items);objects.set(node.id,items);
   }
   if(recipe.grid?.enabled){guides=groundGuides(bounds);world.add(guides);}else guides=null;
+  connections=recipe.routes?.enabled?portalConnections(scene,true):[];
+  routeLines=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:recipe.routes?.color||'#cbb0ff',transparent:true,opacity:recipe.routes?.opacity??.3,depthTest:false,depthWrite:false}));
+  routeLines.renderOrder=3;world.add(routeLines);
   gizmo=recipe.axes?orientationGizmo():null;gizmoCamera=new THREE.OrthographicCamera(-1.4,1.4,1.4,-1.4,.1,10);
   plan=clueCapturePlan({seed,mapId:scene.mapId,wallIds:scene.nodes.map(n=>n.id),box:{min:bounds.min.toArray(),max:bounds.max.toArray()},aspect:recipe.width/recipe.height,fov:recipe.fov||47,distribution:recipe.distribution||'progressive',fixedCamera:!!recipe.fixedCamera,cumulative:true,minimum:recipe.minimum||4});
   const counts=plan.clues.map(c=>c.walls.length);if(counts.length!==6||counts[5]!==scene.nodes.length||counts.some((n,i)=>i&&n<counts[i-1]))throw Error('Incomplete clue coverage');
-  return {counts};
+  return {counts,connectionCounts:plan.clues.map(c=>visibleConnections(connections,new Set(c.walls)).length)};
 };
 window.renderClue=stage=>{
   const clue=plan.clues[stage],visible=new Set(clue.walls);
   for(const [id,items] of objects)for(const item of items)item.visible=visible.has(id);
+  const positions=visibleConnections(connections,visible).flatMap(e=>e.path.flatMap(viewPoint));
+  routeLines.geometry.dispose();routeLines.geometry=new THREE.BufferGeometry();routeLines.geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   camera.position.fromArray(clue.camera.position);camera.lookAt(new THREE.Vector3().fromArray(clue.camera.target));camera.far=Math.max(5000,clue.camera.distance*4);camera.updateProjectionMatrix();
   // Check portal pixels alone. Guides must not make an invisible clue pass.
   if(guides)guides.visible=false;
+  routeLines.visible=false;
   renderer.render(world,camera);
   const gl=renderer.getContext(),pixels=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
   let changed=0;const first=pixels.slice(0,3);for(let i=0;i<pixels.length;i+=4)if(Math.abs(pixels[i]-first[0])+Math.abs(pixels[i+1]-first[1])+Math.abs(pixels[i+2]-first[2])>15)changed++;
   if(guides)guides.visible=true;
+  routeLines.visible=true;
   renderer.render(world,camera);
   if(gizmo){
     const size=90;

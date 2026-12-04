@@ -1,5 +1,58 @@
 # Portle handoff — 2026-11-03
 
+## Restored travel connections and bold center axes — in progress 2026-12-04
+
+User clarified routes means the earlier travel connections and requested bolder
+central axes. Restored the exact Atlas portal-edge overlay (approach/aim position
+to destination wall), not guessed nearest-neighbor lines. Source is regenerated
+using Atlas's existing FeatureExporter/compile_scene/finalize pipeline against
+the read-only installed game. No Atlas tracked code, game files or workers changed.
+New Windows RouteExport wrapper and prepare_routes.py stay in Portle; temporary
+full meshes/graphs stay ignored under .local/pipeline/routes. Installed executable
+hash independently rechecked against the pinned reader; matches. New preparation
+tool also checks the build before reuse. Use Python -X utf8 on Windows because
+some package JSON contains Unicode not representable in the default code page.
+
+Atlas IDs/transforms match the minimal screenshot scenes. attach_routes checks
+root, complete enabled portal set, transforms/sizes, geometry/streaming/brush
+coverage, then copies only portal connection segments/provenance. No meshes,
+walk/jump estimates or map labels enter renderer inputs. Stadium rebuilt with54
+walls/155 portal connections; six local renders show0/4/20/57/103/155 connections
+as endpoints unlock. Both endpoints must be visible; route data fails closed
+when missing or malformed. Asset collision checks are not live-game measurements.
+
+Native WebGL line width was fixed at one pixel. Added clip-space stroke quads
+for3.5pixel central red/green axes with dark borders. Grid no longer writes depth,
+avoiding dotted axes from overlapping grid depth. Portal quality checks exclude
+all guides and route lines. Actual Stadium captures inspected; final preview in
+.local/pipeline/stadium-routes-final/review.json. Deliberately invisible portals
+with grid/bold axes/actual first-clue routes enabled still fail the render check.
+
+Local validation: Python183 tests OK with3 skips (180 passed), nine Node tests
+passed. Four added source-import tests verify coverage/identity/path rejection;
+route visibility tests prevent hidden endpoints. Logs tests-routes-full.log and
+prepare-routes.log under .local/pipeline. No live Discord or production DB access.
+
+STILL RUNNING: exec session47427, prepare_routes.py with affinity CPUs0/1,
+OPENBLAS_NUM_THREADS=1, OMP_NUM_THREADS=1, PYTHONUTF8=1. Working through the full
+thirty-map source roster; Fracture457wall graph is currently compiling. Other
+local render/tests capped to CPUs2/3, total at most4. Reuses extraction/compiled
+cache on restart. Command:
+`../PortalAtlas/.venv/Scripts/python.exe -X utf8 pipeline/tools/prepare_routes.py --paks 'C:/Program Files (x86)/Steam/steamapps/common/Splitgate 2/PortalWars2/Content/Paks'`.
+Wait for successful process completion and all30 entries in
+.local/pipeline/scenes-routes/index.json. progress.json is not deployment input.
+
+REMAINING: render all30 route-enriched scenes, then manually deploy with
+pipeline/deploy.py (default scenes is now .local/pipeline/scenes-routes), using
+sgl-admin-sso CLI cached temporary credentials if SDK SSO refresh still fails.
+This initial upload must precede GitHub push: current S3 source set lacks routes.
+Deploy preflight rejects incomplete rosters and --reuse-scenes without route
+metadata. Then push source to main, verify Actions rebuilds buffer from enriched
+inputs, and run pipeline/verify.py --strategy atlas-progressive-v3
+--expect-connections. Update this handoff with actual results. Keep old releases,
+today's frozen puzzle, existing host settings/timezone and player data intact.
+Production host activation/timezone and SNS subscriber remain unresolved as before.
+
 ## Reference styling and route request — 2026-12-04
 
 User requested axes/colors like a supplied Blender screenshot, plus "portal
@@ -19,8 +72,8 @@ captures visually checked: .local/pipeline/stadium-style-final/review.json.
 Deliberately invisible portals with grid/axes enabled still fail rendering;
 private check script .local/pipeline/style-quality.mjs passed.
 
-Asked whether "routes" means travel connections or portal surface outlines;
-answer remains pending. Existing private minimal scenes contain nodes only, no
+At this milestone "routes" was awaiting clarification; the later request above
+confirms travel connections. Existing private minimal scenes contained nodes only, no
 edges, and this Atlas checkout has no compiled scenes/route graphs. Inspected
 Atlas's collision-checked edge generation: cannot infer valid travel from node
 positions alone. Do not fabricate connections or claim routes are rendered.

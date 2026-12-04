@@ -63,7 +63,7 @@ def package(destination):
     return hashlib.sha256(destination.read_bytes()).hexdigest()
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--profile');p.add_argument('--region',default='us-east-1');p.add_argument('--timezone',default='America/Los_Angeles');p.add_argument('--scenes',type=Path,default=ROOT/'.local/pipeline/scenes');p.add_argument('--reuse-scenes',action='store_true');p.add_argument('--alert-email');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--profile');p.add_argument('--region',default='us-east-1');p.add_argument('--timezone',default='America/Los_Angeles');p.add_argument('--scenes',type=Path,default=ROOT/'.local/pipeline/scenes-routes');p.add_argument('--reuse-scenes',action='store_true');p.add_argument('--alert-email');a=p.parse_args()
     session=boto3.Session(profile_name=a.profile,region_name=a.region);account=session.client('sts').get_caller_identity()['Account'];print('Authenticated AWS deployment in',a.region,flush=True)
     cf=session.client('cloudformation');s3=session.client('s3');lam=session.client('lambda');local=ROOT/'.local/pipeline';local.mkdir(parents=True,exist_ok=True)
     storage=apply(cf,'PortleCluesStorage',storage_template());bucket=next(o['OutputValue'] for o in storage['Outputs'] if o['OutputKey']=='Bucket')
@@ -79,6 +79,7 @@ def main():
     if prior:
         private['syncToken']=lam.get_function_configuration(FunctionName='portle-clues-sync')['Environment']['Variables']['SYNC_TOKEN']
         settings.write_text(json.dumps(private));settings.chmod(0o600)
+    recipe=json.loads((ROOT/'pipeline/recipe.json').read_text())
     if a.reuse_scenes:
         if not prior:raise RuntimeError('No deployed scene set is available')
         maps=prior['maps']
@@ -87,9 +88,15 @@ def main():
         for m in index['maps']:
             data=(a.scenes/m['file']).read_bytes()
             if hashlib.sha256(data).hexdigest()!=m['sha256']:raise RuntimeError('Scene checksum mismatch')
-            key='scenes/'+m['sha256']+'.json';s3.put_object(Bucket=bucket,Key=key,Body=data,ContentType='application/json');maps.append({'mapId':m['mapId'],'key':key,'sha256':m['sha256']})
+            scene=json.loads(data);routes=scene.get('routes',{})
+            if scene.get('mapId')!=m['mapId']:raise RuntimeError('Scene identity mismatch')
+            if recipe.get('routes',{}).get('enabled') and (routes.get('version')!=1 or routes.get('validation')!='asset-collision-proxy' or not isinstance(routes.get('edges'),list)):raise RuntimeError('Prepare collision-checked route scenes before deployment')
+            key='scenes/'+m['sha256']+'.json';s3.put_object(Bucket=bucket,Key=key,Body=data,ContentType='application/json');maps.append({'mapId':m['mapId'],'key':key,'sha256':m['sha256'],'routeVersion':routes.get('version'),'connections':len(routes.get('edges',[]))})
+    if recipe.get('routes',{}).get('enabled') and any(m.get('routeVersion')!=1 for m in maps):raise RuntimeError('Upload route-enabled scenes before reusing this source set')
+    expected={m['id'] for m in json.loads((ROOT/'portle/map_names.json').read_text())['maps']}
+    if len(maps)!=len(expected) or {m['mapId'] for m in maps}!=expected:raise RuntimeError('The source scene set must cover the complete answer roster')
     archive=local/'lambda.zip';code_hash=package(archive);code_key='code/'+code_hash+'.zip';s3.upload_file(str(archive),bucket,code_key)
-    recipe=json.loads((ROOT/'pipeline/recipe.json').read_text());generation=hashlib.sha256(json.dumps({'recipe':recipe,'maps':maps,'code':code_hash},sort_keys=True).encode()).hexdigest()[:24]
+    generation=hashlib.sha256(json.dumps({'recipe':recipe,'maps':maps,'code':code_hash},sort_keys=True).encode()).hexdigest()[:24]
     tomorrow=(datetime.now(ZoneInfo(a.timezone)).date()+timedelta(days=1)).isoformat()
     config={'version':1,'generation':generation,'timezone':a.timezone,'firstDate':prior['firstDate'] if prior else tomorrow,'horizon':14,'scheduleSeed':prior['scheduleSeed'] if prior else private['scheduleSeed'],'recipe':recipe,'maps':maps}
     stack=apply(cf,'PortleCluesPipeline',pipeline_template(bucket,code_key,a.timezone),[{'ParameterKey':'SyncToken','ParameterValue':private['syncToken']}])

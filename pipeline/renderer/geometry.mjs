@@ -33,3 +33,16 @@ export function guideLayout(min,max){
   // Recenter orientation guides on the map. No map coordinates are printed.
   return {size:divisions*step,divisions,origin:[(min[0]+max[0])/2,min[1]-Math.max(.5,radius*.015),(min[2]+max[2])/2]};
 }
+
+export function portalConnections(scene,required=false){
+  if(!scene.routes){if(required)throw Error('Collision-checked portal routes are missing');return [];}
+  const graph=scene.routes,ids=new Set(scene.nodes.map(n=>n.id));
+  if(graph.version!==1||graph.validation!=='asset-collision-proxy'||!Array.isArray(graph.edges))throw Error('Unverified portal routes');
+  for(const edge of graph.edges){
+    if(edge.source===edge.target||!ids.has(edge.source)||!ids.has(edge.target)||!Array.isArray(edge.path)||edge.path.length!==2||edge.path.some(p=>!Array.isArray(p)||p.length!==3||p.some(v=>!Number.isFinite(v))))throw Error('Invalid portal connection');
+  }
+  return graph.edges;
+}
+
+// An edge never reveals the position of a portal absent from this clue.
+export const visibleConnections=(edges,visible)=>edges.filter(e=>visible.has(e.source)&&visible.has(e.target));

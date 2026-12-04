@@ -17,7 +17,7 @@ from portle.store import GameStore
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--settings',type=Path,default=ROOT/'.local/pipeline/hosting.env');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--settings',type=Path,default=ROOT/'.local/pipeline/hosting.env');p.add_argument('--strategy');p.add_argument('--expect-connections',action='store_true');a=p.parse_args()
     settings=dict(line.split('=',1) for line in a.settings.read_text().splitlines() if line and not line.startswith('#'))
     url=settings['PORTLE_PIPELINE_URL'];token=settings['PORTLE_PIPELINE_TOKEN']
     for candidate in (None,'invalid-token'):
@@ -25,16 +25,28 @@ def main():
         except HTTPError as error:
             if error.code!=401:raise RuntimeError('Unexpected authentication response') from None
         else:raise RuntimeError('Unauthenticated sync request was accepted')
+    metadata={}
     def transport(address,secret=None,body=None,limit=8*1024*1024):
         # A temporary installation is not the production bot. Suppress health ACKs.
         if body is not None:return b'{}'
-        return fetch(address,secret,limit=limit)
+        content=fetch(address,secret,limit=limit)
+        if address==url:metadata.update(json.loads(content))
+        return content
     with tempfile.TemporaryDirectory(prefix='portle-pipeline-verify-') as directory:
         root=Path(directory);catalog=Catalog.names();clues=ClueLibrary(root/'clues')
         store=GameStore(root/'game.db',catalog,settings['PORTLE_TIMEZONE'],clues=clues,schedule_enabled=True)
         sync=ClueSync(url,token,transport=transport);result=sync.sync(store)
         with store.connection() as db:rows=list(db.execute('SELECT day,payload FROM scheduled_clues ORDER BY day'))
         if len(rows)<14:raise RuntimeError('Fewer than fourteen days installed')
+        future=[m for m in metadata['manifests'] if m['day']>store.today().isoformat()]
+        if a.strategy and any(m.get('strategyVersion')!=a.strategy for m in future):raise RuntimeError('Unexpected deployed strategy')
+        connection_count=0
+        if a.expect_connections:
+            for manifest in future:
+                counts=manifest.get('connectionCounts')
+                if not isinstance(counts,list) or len(counts)!=6 or any(not isinstance(n,int) or n<0 or (i and n<counts[i-1]) for i,n in enumerate(counts)):raise RuntimeError('Invalid deployed route coverage')
+                connection_count+=counts[-1]
+            if connection_count==0:raise RuntimeError('No travel connections in the deployed buffer')
         for row in rows:
             store.clock=lambda day=row['day']:datetime.fromisoformat(day+'T12:00:00+00:00')
             state=store.start('pipeline-validation');payload=json.loads(row['payload'])
@@ -54,7 +66,7 @@ def main():
         else:raise RuntimeError('Outage was not simulated')
         if not restart.image(restart.start('pipeline-validation')):raise RuntimeError('Outage lost installed clues')
         if clues.published():raise RuntimeError('Import altered the published manual library')
-        print(json.dumps({'authentication':'passed','installedDays':len(rows),'playableImages':len(rows)*6,'restart':'passed','outageRetention':'passed','productionHealthAcknowledged':False}))
+        print(json.dumps({'authentication':'passed','installedDays':len(rows),'playableImages':len(rows)*6,'renderedConnections':connection_count if a.expect_connections else None,'restart':'passed','outageRetention':'passed','productionHealthAcknowledged':False}))
 
 
 if __name__=='__main__':main()

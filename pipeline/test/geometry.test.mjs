@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {portalGeometry,viewPoint,guideLayout} from '../renderer/geometry.mjs';
+import {portalGeometry,viewPoint,guideLayout,portalConnections,visibleConnections} from '../renderer/geometry.mjs';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 
@@ -28,4 +28,28 @@ test('grid stays below the map and scales without disclosing coordinates',()=>{
     assert.ok(layout.origin[1]<min[1]);assert.ok(layout.size>Math.hypot(2*size,2*size));
     assert.ok(layout.divisions>0&&layout.divisions<=60);assert.deepEqual([layout.origin[0],layout.origin[2]],[0,0]);
   }
+});
+
+test('connections reveal neither endpoint until both portals are visible',()=>{
+  const scene={nodes:[{id:'A'},{id:'B'},{id:'C'}],routes:{version:1,validation:'asset-collision-proxy',edges:[
+    {source:'A',target:'B',path:[[0,0,0],[1,0,0]]},
+    {source:'B',target:'C',path:[[1,0,0],[2,0,0]]},
+  ]}};
+  const edges=portalConnections(scene,true);
+  assert.equal(visibleConnections(edges,new Set(['A'])).length,0);
+  assert.equal(visibleConnections(edges,new Set(['A','C'])).length,0);
+  assert.deepEqual(visibleConnections(edges,new Set(['A','B'])),[edges[0]]);
+  assert.equal(visibleConnections(edges,new Set(['A','B','C'])).length,2);
+  assert.deepEqual(visibleConnections(edges,new Set()),[]);
+});
+
+test('route rendering rejects absent provenance, unknown endpoints, and invalid paths',()=>{
+  assert.throws(()=>portalConnections({nodes:[]},true),/missing/);
+  assert.deepEqual(portalConnections({nodes:[]}),[]);
+  const scene={nodes:[{id:'A'},{id:'B'}],routes:{version:1,validation:'asset-collision-proxy',edges:[{source:'A',target:'B',path:[[0,0,0],[1,0,0]]}]}};
+  for(const change of [
+    s=>s.routes.validation='estimated',s=>s.routes.edges[0].target='hidden',
+    s=>s.routes.edges[0].target='A',s=>s.routes.edges[0].path[1][0]=NaN,
+    s=>s.routes.edges[0].path.push([2,0,0]),
+  ]){const bad=structuredClone(scene);change(bad);assert.throws(()=>portalConnections(bad,true));}
 });

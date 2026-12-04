@@ -1,5 +1,5 @@
 {
-  "version":"atlas-progressive-v2",
+  "version":"atlas-progressive-v3",
   "width":1280,
   "height":800,
   "fov":47,
@@ -11,5 +11,6 @@
   "backColor":"#8529e7",
   "outline":"#a83a8d",
   "axes":true,
-  "grid":{"enabled":true,"major":"#646464","minor":"#565656"}
+  "grid":{"enabled":true,"major":"#646464","minor":"#565656","axisWidth":3.5},
+  "routes":{"enabled":true,"color":"#cbb0ff","opacity":0.3}
 }

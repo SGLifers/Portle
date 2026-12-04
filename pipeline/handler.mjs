@@ -46,7 +46,7 @@ async function work(job){
     const digest=sha(b),key='images/'+digest+'.png';
     await s3.send(new PutObjectCommand({Bucket,Key:key,Body:b,ContentType:'image/png'}));images.push({key,sha256:digest,bytes:b.length});
   }
-  const manifest={version:1,day,mapId:plan.mapId,timezone:config.timezone,generation:config.generation,strategyVersion:config.recipe.version,sceneRevision:source.sha256,images,counts:result.counts,wallCount:result.wallCount,created:new Date().toISOString()};
+  const manifest={version:1,day,mapId:plan.mapId,timezone:config.timezone,generation:config.generation,strategyVersion:config.recipe.version,sceneRevision:source.sha256,images,counts:result.counts,connectionCounts:result.connectionCounts,wallCount:result.wallCount,created:new Date().toISOString()};
   validateManifest(manifest,day,config);
   // Releases have distinct immutable keys: a late old worker cannot replace a
   // newer release or erase a previous working buffer.
