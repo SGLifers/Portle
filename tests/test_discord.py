@@ -39,7 +39,7 @@ class DiscordTests(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):self.temp.cleanup()
     async def test_command_schema_and_no_privileged_intents(self):
         client=PortleClient(self.store);schema=client.tree.get_commands()[0].to_dict(client.tree)
-        self.assertEqual(schema['name'],'portle');self.assertEqual(len(schema['options']),11)
+        self.assertEqual(schema['name'],'portle');self.assertEqual(len(schema['options']),13)
         self.assertIn('share',[c['name'] for c in schema['options']])
         self.assertNotIn('post-result',[c['name'] for c in schema['options']])
         reset=next(c for c in schema['options'] if c['name']=='reset')

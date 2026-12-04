@@ -25,6 +25,12 @@ as proof of actual destination privacy or passing mocks as live incident closure
 
 Discord daily completion now automatically posts a spoiler-free score with a
 persistent Play Portle button. Practice is Administrator-only and stays private.
+Daily automatic results fan out to eligible shared servers by default. Respect
+the player's global/per-server /portle autopost opt-outs, admin /portle
+serverautopost setting and existing /portle results disable switch. Additional
+servers require configured results channels, REST-verified current membership
+and destination permissions for bot and member. Never infer membership from
+historical participation or automatically replay pending/uncertain sends.
 Completed daily boards now include Share results; /portle share posts the same
 saved result in the invoking server's admin-configured /portle results channel.
 Keep practice private and public result messages free of answers and clues.

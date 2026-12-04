@@ -1,5 +1,43 @@
 # Portle handoff — 2026-11-03
 
+## Automatic results across shared servers — 2026-12-04
+
+User requested default-on result posting to all shared servers with individual
+and server opt-outs. Added completion fan-out across the bot's installed guilds,
+with REST fetch_member verification and permissions for the destination member
+and bot. Additional servers require an enabled configured results channel; no
+arbitrary/system channel is selected. The finishing server keeps its existing
+local channel fallback. The channel-selection preference was asked; no response
+was received during implementation, so the documented configured-channel default
+was used. No privileged Members intent or reading ordinary messages required.
+
+New private commands: /portle autopost enabled:false (global), with
+server_only:true for the current server; /portle serverautopost enabled:false
+for server administrators/owners. Defaults are on, global opt-out takes priority,
+and both preferences persist in additive SQLite tables. Server automatic disable
+needs no configured channel and leaves explicit /portle share available. Existing
+/portle results enabled:false blocks all individual posts in its configured
+server. Preferences and config are rechecked transactionally at reservation.
+
+Reuses durable per-user/puzzle/server reservations for all sends: no duplicates
+across manual/automatic attempts, resets, replays or restarts. Never retries
+pending/uncertain delivery automatically; definite rejection still requires an
+explicit manual retry. Legacy global tombstones remain respected. Destination
+failures are isolated, with up to four concurrent remote checks/deliveries per
+completion and sanitized diagnostics. A crash partway through can leave unattempted
+destinations; there is no automatic backfill or startup sweep. Changed thread
+preflight to Send Messages in Threads where applicable. Practice stays private;
+only the current day's completed daily (wins or losses) is eligible.
+
+Validation: full offline suite170 tests, OK with3 private-asset skips (167 passed),
+.local/tests-autopost-full.log. Added13 tests for default delivery to multiple
+servers, current membership and permission guards, user/server opt-outs, persistence,
+manual retry, fail isolation, concurrent/restart deduplication, late config changes,
+losses, old/foreign/practice/legacy rejection and private/admin command controls.
+Updated command schema to13 subcommands. No live Discord sends, production data,
+credentials or host operations. Publication follows the existing Portle GitHub
+push authorization; hosted stop/start and live checks remain separate.
+
 ## Reverted guessing emphasis — 2026-11-23
 
 User preferred the previous implementation and requested a revert. Reverted

@@ -125,8 +125,9 @@ under Integrations. Other app commands must not be bulk-deleted as cleanup.
    create another automatic result post. Check continuity with `/portle play`.
 
 Clues, guesses and normal game feedback remain private. A finished daily
-automatically posts the player's spoiler-free score in its configured results
-channel, or its finishing channel if no results channel has been configured.
+automatically posts the player's spoiler-free score in every eligible server
+where the player and this same bot are members, using enabled configured results
+channels. Its finishing channel is the local fallback when none is configured.
 Each automatic post includes Play Portle. Player attribution does not send a
 mention notification. Completed private daily boards include **Share results**;
 `/portle share` is a shortcut for posting in the current server's results channel.
@@ -213,7 +214,40 @@ automatic completions and manual shares in this server. The bot must be installe
 in the server and have View Channel and Send Messages there. Each player sharing
 must also be able to view and send in that channel; the bot does not bypass their
 destination permissions. Existing servers keep automatic posts in the finishing
-channel until they configure a results channel. Manual sharing defaults off.
+channel until they configure a results channel. Other servers without a configured
+channel are skipped. Manual sharing requires a configured results channel.
+
+Automatic delivery defaults on for each user and server. Players control it with:
+
+```text
+/portle autopost enabled:false
+/portle autopost enabled:false server_only:true
+```
+
+The first opts out globally; the second only in the current server. Use
+`enabled:true` to enable that scope, or omit `enabled` to inspect it. A global
+opt-out takes precedence over a server-specific preference. Only the invoking
+player's preferences change, and command feedback is private.
+
+Server administrators/owners can use `/portle serverautopost enabled:false` even
+without a configured results channel. This disables automatic individual posts
+only. `/portle results enabled:false` still blocks both automatic and explicit
+individual shares in its configured channel. All these preferences persist in
+SQLite and do not change scheduled recaps, daily scores, practice or existing posts.
+
+On completion, the bot checks configured destinations among its installed servers
+and fetches the player as a current member in each destination server. It does
+not infer membership from past games or a shared cache. Missing/unavailable
+membership, pending screening, unavailable servers, wrong-server destinations,
+or lack of View Channel/Send Messages for either the player or bot skip that
+server. Threads use Send Messages in Threads. No privileged Members intent is
+required. Membership checks/deliveries use at most four concurrent destinations
+per completion; Discord's SDK handles HTTP rate limits.
+
+Old completed boards and restarts do not trigger fan-out. A process interruption
+partway through a completion can leave later destinations unattempted; these
+are not backfilled automatically. Use explicit Share results where appropriate.
+Pending/uncertain sends remain held. A failure in one server does not block others.
 
 1. Finish today's daily in any server running this same bot.
 2. In another server, use `/portle play` or its public Play Portle button.

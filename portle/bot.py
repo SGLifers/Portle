@@ -87,6 +87,12 @@ def result_post_error(error):
     return 'Your result is saved. '+reason+'Check this channel for the result and ask a server administrator to review the bot\'s access if it is missing.'
 
 
+def result_permissions(channel,member):
+    permissions=channel.permissions_for(member)
+    send=permissions.send_messages_in_threads if isinstance(channel,discord.Thread) else permissions.send_messages
+    return permissions.view_channel and send
+
+
 async def result_destination(interaction,store,manual):
     guild=getattr(interaction,'guild',None)
     if interaction.guild_id is None or guild is None or guild.id!=interaction.guild_id or guild.me is None:
@@ -101,16 +107,61 @@ async def result_destination(interaction,store,manual):
     else:channel=interaction.channel
     if channel is None or getattr(getattr(channel,'guild',None),'id',None)!=interaction.guild_id:
         raise GameError('The results channel must be in this server.')
-    bot_permissions=channel.permissions_for(guild.me)
-    if not bot_permissions.view_channel or not bot_permissions.send_messages:
+    if not result_permissions(channel,guild.me):
         raise GameError('Allow Portle View Channel and Send Messages in the results channel.')
-    member_permissions=channel.permissions_for(interaction.user)
-    if not member_permissions.view_channel or not member_permissions.send_messages:
+    if not result_permissions(channel,interaction.user):
         raise GameError('You need View Channel and Send Messages in the results channel to share there.')
     return channel
 
 
+async def send_result_claim(store,claim,channel):
+    try:
+        message=await channel.send(result_message(claim['state']),view=PlayPortleView(store),allowed_mentions=discord.AllowedMentions.none(),nonce=store.results.nonce(claim))
+    except Exception as error:
+        rejected=isinstance(error,discord.HTTPException) and error.status in (403,404,429)
+        await asyncio.to_thread(store.results.finish,claim,'rejected' if rejected else 'uncertain')
+        raise
+    await asyncio.to_thread(store.results.finish,claim,'sent',message.id)
+
+
 async def post_daily_result(interaction,store,state,*,manual=False):
+    if manual:return await post_daily_result_here(interaction,store,state,manual=True)
+    if state['mode']!='daily' or state['status']=='playing':return
+    # Legacy reservations lack a destination: preserve their original no-replay rule.
+    if await asyncio.to_thread(store.results.legacy_post,state['id']):return
+    try:
+        state=await asyncio.to_thread(store.results.completed,interaction.user.id,state['id'])
+    except GameError:return
+    if await asyncio.to_thread(store.results.automatic_allowed,interaction.user.id,interaction.guild_id):
+        try:await post_daily_result_here(interaction,store,state)
+        except Exception as error:
+            logging.getLogger(__name__).warning('Automatic result destination failed: %s',type(error).__name__)
+    # Only the bot's installed guilds are candidates; historical participation is
+    # never used as proof of current membership. No privileged member intent needed.
+    semaphore=asyncio.Semaphore(4)
+    async def post_other(guild):
+        async with semaphore:
+            try:
+                if guild.id==interaction.guild_id or getattr(guild,'unavailable',False) or guild.me is None:return
+                if not await asyncio.to_thread(store.results.automatic_allowed,interaction.user.id,guild.id):return
+                config=await asyncio.to_thread(store.results.configure,guild.id)
+                if not config or not config['enabled']:return
+                member=await guild.fetch_member(interaction.user.id)
+                if member.id!=interaction.user.id or getattr(getattr(member,'guild',None),'id',None)!=guild.id or getattr(member,'pending',False):return
+                channel=interaction.client.get_channel(int(config['channel_id'])) or await interaction.client.fetch_channel(int(config['channel_id']))
+                if getattr(getattr(channel,'guild',None),'id',None)!=guild.id:return
+                if not result_permissions(channel,guild.me) or not result_permissions(channel,member):return
+                claim=await asyncio.to_thread(store.results.claim,state['id'],interaction.user.id,guild.id,channel.id,require_config=True)
+                if claim['claimed']:await send_result_claim(store,claim,channel)
+            except discord.NotFound:return
+            except Exception as error:
+                # One server must never prevent delivery to the others; no raw
+                # Discord response, membership details or identifiers in logs.
+                logging.getLogger(__name__).warning('Automatic result destination failed: %s',type(error).__name__)
+    await asyncio.gather(*(post_other(guild) for guild in getattr(interaction.client,'guilds',())))
+
+
+async def post_daily_result_here(interaction,store,state,*,manual=False):
     if not manual and (state['mode']!='daily' or state['status']=='playing'):return
     try:
         state=await asyncio.to_thread(store.results.completed,interaction.user.id,state['id'])
@@ -127,13 +178,10 @@ async def post_daily_result(interaction,store,state,*,manual=False):
             await report_error(interaction,text)
         return
     try:
-        message=await channel.send(result_message(claim['state']),view=PlayPortleView(store),allowed_mentions=discord.AllowedMentions.none(),nonce=store.results.nonce(claim))
+        await send_result_claim(store,claim,channel)
     except (discord.HTTPException,OSError) as error:
-        rejected=isinstance(error,discord.HTTPException) and error.status in (403,404,429)
-        await asyncio.to_thread(store.results.finish,claim,'rejected' if rejected else 'uncertain')
         logging.getLogger(__name__).warning('Result post failed: %s (HTTP %s, Discord code %s)',type(error).__name__,getattr(error,'status','n/a'),getattr(error,'code','n/a'))
         return await report_error(interaction,result_post_error(error))
-    await asyncio.to_thread(store.results.finish,claim,'sent',message.id)
     if manual:await report_error(interaction,f'Results shared in <#{channel.id}>.')
 
 
@@ -336,6 +384,29 @@ class PortleCommands(app_commands.Group):
         state=await asyncio.to_thread(self.store.results.completed,interaction.user.id)
         await post_daily_result(interaction,self.store,state,manual=True)
 
+    @app_commands.command(description='Control your automatic daily result posts; enabled by default')
+    @app_commands.describe(enabled='Enable or disable automatic result posts; omit to check',server_only='Apply only to this server instead of all servers')
+    async def autopost(self,interaction:discord.Interaction,enabled:bool=None,server_only:bool=False):
+        if server_only and interaction.guild_id is None:raise GameError('Choose a server to change its automatic result preference.')
+        await interaction.response.defer(ephemeral=True,thinking=True)
+        scope=interaction.guild_id if server_only else None
+        settings=await asyncio.to_thread(self.store.results.user_autopost,interaction.user.id,scope,enabled)
+        label='in this server' if server_only else 'in all servers'
+        text=f"Your automatic results {label}: **{'enabled' if settings['enabled'] else 'disabled'}**. "
+        if server_only and not settings['global']:text+='Your global opt-out is also active; use `/portle autopost enabled:true` to enable globally. '
+        text+='Server settings and channel permissions still apply. Changes affect future completions; existing posts remain. You can still explicitly use /portle share where allowed.'
+        await interaction.edit_original_response(content=text,allowed_mentions=discord.AllowedMentions.none())
+
+    @app_commands.command(description='Admins only: enable or disable automatic result posts in this server')
+    @app_commands.check(server_admin_check)
+    async def serverautopost(self,interaction:discord.Interaction,enabled:bool=None):
+        server_admin_check(interaction)
+        await interaction.response.defer(ephemeral=True,thinking=True)
+        active=await asyncio.to_thread(self.store.results.server_autopost,interaction.guild_id,enabled)
+        text=f"Automatic results in this server: **{'enabled' if active else 'disabled'}**. "
+        text+='Use `/portle results channel:#games` to choose the destination. Player opt-outs still apply. Explicit /portle share remains available; /portle results enabled:false disables all individual result posts.'
+        await interaction.edit_original_response(content=text,allowed_mentions=discord.AllowedMentions.none())
+
     @app_commands.command(description='Admins only: choose a results channel or enable/disable result posts')
     @app_commands.check(server_admin_check)
     @app_commands.describe(channel='Text channel for shared and automatic results; selecting enables posts',enabled='Enable or disable result posts; omit both options to check status')
@@ -349,7 +420,7 @@ class PortleCommands(app_commands.Group):
             if not permissions.view_channel or not permissions.send_messages:raise GameError('Allow Portle View Channel and Send Messages in that channel first.')
         config=await asyncio.to_thread(self.store.results.configure,interaction.guild_id,channel.id if channel else None,enabled)
         if config is None:text='Cross-server sharing is off until an administrator chooses `/portle results channel:#games`. Automatic completions still post in the channel where a game finishes.'
-        else:text=f"Result posts: **{'enabled' if config['enabled'] else 'disabled'}** in <#{config['channel_id']}>. Share results and automatic completions use this channel, once per player/day/server. Scheduled recaps are configured separately with /portle announcements."
+        else:text=f"Result posts: **{'enabled' if config['enabled'] else 'disabled'}** in <#{config['channel_id']}>. Completed dailies can post here even when finished in another server, once per player/day/server. /portle serverautopost controls automatic posts; /portle autopost controls your preference. Scheduled recaps are configured separately with /portle announcements."
         await interaction.edit_original_response(content=text,allowed_mentions=discord.AllowedMentions.none())
 
     @app_commands.command(description='Admins only: configure daily and weekly leaderboard announcements')
@@ -396,7 +467,7 @@ class PortleCommands(app_commands.Group):
             'Finished elsewhere? Open `/portle play` here and choose **Share results**, or run `/portle share`. An admin must enable `/portle results channel:#games`. Only your completed daily is shared, once per server.\n'
             'Admins in operator-allowlisted servers: `/portle reset player` resets that member\'s current daily score and guesses. Earlier days and practice are preserved; daily progress is shared across servers.\n'
             'Admins: `/portle announcements channel:#games` enables daily recaps at 00:05 and Monday weekly/all-time boards at 00:10 in the configured timezone. Use `enabled:false` to turn them off, or omit options to check delivery status. Closed daily recaps reveal yesterday\'s map.\n'
-            'Finishing a daily automatically posts your score and squares in the configured results channel (or here if none is configured), without the map name or clues. Administrators can disable result posts with `/portle results enabled:false` after choosing a channel. Anyone can use **Play Portle** on a result to open their own private daily. Practice results stay private. Private board controls expire after 15 minutes; public Play buttons survive restarts. Resume the daily with `/portle play`. Server administrators can start fresh practice with `/portle practice`; practice does not affect daily records.')
+            'Finishing a daily automatically posts spoiler-free results in every server where you and Portle are members with an enabled results channel and posting permissions. Your finishing channel is used locally if none is configured. Auto-posting defaults on. Opt out with `/portle autopost enabled:false`, or add `server_only:true` for just this server. Admins: `/portle serverautopost enabled:false` stops automatic posts here; `/portle results enabled:false` blocks automatic and manual result posts. Changes affect future completions. Anyone can use **Play Portle** to open their own private daily. Practice stays private. Board controls expire after 15 minutes; /portle play resumes the daily. Public Play buttons survive restarts.')
         await interaction.response.send_message(embed=discord.Embed(title='Portle help',description=text,color=0x78E8D1),ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
 
     async def on_error(self,interaction,error):

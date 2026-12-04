@@ -101,6 +101,8 @@ server administrators do not need the bot token or access to the editor.
 | `/portle maps` | List accepted answers |
 | `/portle stats` | Daily results and guess distribution |
 | `/portle share` | Share your completed daily in this server's configured results channel |
+| `/portle autopost enabled:false` | Opt out of automatic results everywhere; add `server_only:true` for this server |
+| `/portle serverautopost enabled:false` | Administrators only: disable automatic results in this server |
 | `/portle results channel:#games` | Administrators only: configure the channel for result posts |
 | `/portle leaderboard` | Overall daily records of this guild's participants |
 | `/portle announcements channel:#games` | Administrators only: enable scheduled recaps in this server |
@@ -155,13 +157,28 @@ other servers, but requests are rejected privately before any score changes.
 Offline `doctor` reports only the allowlisted server count, not their IDs.
 
 Finishing a daily puzzle (win or loss) automatically posts your score and colored
-squares in the configured results channel, or the channel where you finished if
-no results channel has been set. The post identifies the player without
+squares in every eligible server where both you and this same Portle bot are
+members. Each additional server needs an enabled admin-configured results channel
+(`/portle results channel:#games`). Portle verifies current membership and both
+your and the bot's posting permissions in each destination. In the server where
+you finish, the finishing channel remains the fallback if no results channel is
+configured. The post identifies the player without
 pinging them and contains no answer, guesses or clue images. **Play Portle** on
 the post opens or resumes the clicking player's own private daily puzzle, without
 a slash command. This public button survives bot restarts and always opens
 today's puzzle, even on older posts. The bot must be running for buttons to work.
 Practice results stay private.
+
+Automatic posting defaults **on** for users and servers. Use
+`/portle autopost enabled:false` to opt out everywhere, or add `server_only:true`
+to opt out in the current server only. `enabled:true` turns that scope back on;
+global opt-out takes precedence over a per-server preference. Omit `enabled` to
+check status. Administrators/owners can use `/portle serverautopost enabled:false`
+without first configuring a channel. This stops automatic posts in their server
+while leaving explicit Share results available. Existing `/portle results enabled:false`
+blocks both automatic and manual posts. Preferences persist in SQLite. Changes
+apply to future completions; they do not remove existing posts, backfill old
+results, or replay unconfirmed sends.
 
 Automatic posts are reserved in SQLite to prevent duplicates from replayed or
 concurrent interactions and restarts. Reopening completed boards does not post
@@ -170,7 +187,7 @@ bot preserves the game and gives private guidance to check the channel and the
 bot's access. Interrupted sends are not automatically retried, to avoid duplicate
 public messages.
 
-To share a daily completed elsewhere, open `/portle play` in another server and
+To explicitly share a daily that was not automatically posted, open `/portle play` in another server and
 choose **Share results**, or run `/portle share`. A server administrator first
 opts in with `/portle results channel:#games`. Bot and player must both have
 View Channel and Send Messages there. Sharing creates a fresh spoiler-free post
