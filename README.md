@@ -64,7 +64,7 @@ selection, image rotation or enforced portal-count progression.
 
 The bundled answer roster contains 30 maps, including the six Simulation maps
 and Outskirts. Drought is the displayed name; Dought and Erosion remain accepted
-aliases. Only published maps enter the puzzle rotation, but the full roster
+aliases. Without the automated pipeline, only published maps enter the puzzle rotation, but the full roster
 remains available for guessing. One ready set is
 sufficient to start. Daily resets at midnight `PORTLE_TIMEZONE` (default `UTC`).
 

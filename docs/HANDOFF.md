@@ -29,19 +29,39 @@ daily snapshots survive new releases, restarts, and fallback. Practice stays on
 published manual sets. Optional URL/token settings enable this; manual is still
 the default. No production player DB/library was used in these tests.
 
-Validation: Python179 tests, OK with3 private-asset skips (176 passed). Renderer
-planning tests and unauthenticated API rejection tests pass. Six real Stadium
-screenshots rendered locally. Live AWS endpoint tested for absent/wrong-token401;
+Validation: Python179 tests, OK with3 private-asset skips (176 passed), plus5 Node
+planning/authentication tests. All30 real maps rendered locally:180 distinct,
+nonblank PNGs with complete final wall coverage (.local/pipeline/check-all.log).
+Live AWS endpoint tested for absent/wrong-token401;
 all14 days/84 images downloaded into disposable storage and played through six
 turns, with restart and simulated-outage retention verified. The live verifier
 deliberately suppresses host health ACKs: production bot activation is not proven
 by these local tests. Private host settings: .local/pipeline/hosting.env. Preserve
 the established bot timezone; resolve any mismatch before enabling the pipeline.
 
-GitHub main-only OIDC renderer-deploy role installed; workflow publication and
-actual Actions validation are the remaining deployment checks at this milestone.
-The hosted bot still needs the new source and private env settings, followed by
-one restart. Future renderer-only updates deploy independently and auto-import.
+Source published to main (implementation51fad95, deployment fixd0a24e9). GitHub
+OIDC subjects here include immutable owner/repository IDs; corrected the role's
+trust to the exact observed CloudTrail subject and main branch, without widening
+trust. Bounded future auth retries to120seconds. Actual Actions deployment passed:
+https://github.com/SGLifers/Portle/actions/runs/47437991898
+It installed releasee2ce84bd60985534570803e7 and regenerated14/14 days. Repeated
+live import/play/restart/outage checks against that release passed; dead-letter
+queue empty. Local logs: .local/pipeline/verify-live-final.log, tests-full.log.
+
+The hosted bot still needs new source/private env settings and one restart. No
+browser surfaces were available to inspect Bisect. Asked the operator to confirm
+the existing host timezone; this remains unresolved. Do not silently shift the
+live bot's rollover. HostReadyDays is intentionally unacknowledged until the
+real host syncs; producer metric is14. CloudWatch's initial missing-data alarm
+state may lag the completed buffer for its two hourly evaluation periods.
+No alert subscriber configured. Future renderer-only updates deploy independently
+and auto-import after host activation. The local public deployment.json describes
+the operator's initial deployment; the GitHub run/API represent the newer release.
+
+AWS CLI cached role credentials remained valid while the underlying SSO token
+had expired; used process-local exported temporary credentials for SDK operations,
+without printing or persisting them. Future operator SDK deployments should
+refresh SSO normally. No production credentials or generated assets were committed.
 
 ## Automatic results across shared servers — 2026-12-04
 
