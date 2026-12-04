@@ -26,9 +26,14 @@ Atlas's collision-checked edge generation: cannot infer valid travel from node
 positions alone. Do not fabricate connections or claim routes are rendered.
 Portle surface outlines remain enabled. Route changes await clarification/data.
 
-Style source is being published through the existing authorized renderer workflow;
-record the actual deployment result below once verified. Host activation/timezone
-and alert subscriber from the earlier rollout remain unverified.
+Style source55cdc73 published to main. Automatic AWS deployment passed:
+https://github.com/SGLifers/Portle/actions/runs/47439598406
+Release3672742c378c14d1b5769b0c regenerated14/14 days. Existing/frozen puzzles
+retain their prior images. Host activation/timezone and alert subscriber from
+the earlier rollout remain unverified. Live import verification passed for14
+days/84 images, including authentication, six-turn gameplay, restart persistence
+and outage retention: .local/pipeline/verify-live-style.log. Production host
+health was intentionally not acknowledged by this disposable validation run.
 
 ## Automated clue pipeline — 2026-12-04
 
