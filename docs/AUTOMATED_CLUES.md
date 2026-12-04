@@ -1,0 +1,149 @@
+# Automated daily clues
+
+The optional AWS pipeline renders six real portal-only screenshots per daily map.
+It maintains today plus fourteen future days, beginning the day after initial
+deployment. The existing manual screenshot library remains available for practice
+and as a fallback. Discord still displays PNGs; no browser gameplay is introduced.
+
+## Activate on the bot host
+
+1. Back up the hosted SQLite database and complete clue library, then stop the bot
+   while updating its source from `main`. Preserve `data/` and the existing `.env`.
+2. Copy the three settings from the deployment computer's private
+   `.local/pipeline/hosting.env` into the host's `.env` or startup environment:
+   `PORTLE_PIPELINE_URL`, `PORTLE_PIPELINE_TOKEN`, and `PORTLE_TIMEZONE`.
+   Keep `PORTLE_CLUE_SOURCE=manual`. Never publish or paste the token into chat.
+3. **The cloud timezone must match the bot's established daily timezone.** The
+   initial deployment uses `America/Los_Angeles`. If the running bot uses another
+   timezone, resolve that before enabling sync; changing its timezone can change
+   rollover and recap timing. The deployment refuses to change an active schedule's
+   timezone automatically.
+4. With a host shell, run `python -m portle sync-clues`. Its output reports imported
+   sets and locally verified days, without answers or credentials. Start the bot.
+   Without a shell, startup runs the first sync, then retries every fifteen minutes.
+5. Verify `/portle play` privately, and check CloudWatch's `HostReadyDays` metric
+   for namespace `PortleClues`, dimension `Pipeline=portle`. Cloud rendering alone
+   does not prove the hosted bot has installed the buffer.
+
+The host needs outbound HTTPS, its existing Python dependencies, and durable
+storage for downloaded images and SQLite. It needs no AWS credentials, Chromium,
+Node, inbound port, or renderer installation. Keep only one bot instance running.
+
+## How updates work
+
+`pipeline/recipe.json` controls resolution, initial portal-group minimum, camera
+mode, colors, and progressive distribution. The rendering code is in
+`pipeline/renderer/`; its selection/camera planner comes from Portal Atlas.
+Increment the recipe's `version` when changing clue strategy so the private
+schedule records describe that strategy clearly.
+
+Push a change under `pipeline/` to `main`. The **Deploy clue renderer** GitHub
+Actions workflow tests and deploys through a repository/branch-restricted OIDC
+role, then waits for the new buffer. There are no permanent AWS keys in GitHub.
+The bot independently downloads the new sets; a bot restart is unnecessary for
+future renderer changes. Bot Python code changes still require a host update.
+
+Each release has immutable manifests and content-addressed images. Daily map
+plans are independent of renderer versions. Releasing a strategy refreshes future
+clues while retaining prior objects. Today's cloud set is frozen before activation,
+and the bot never replaces a puzzle snapshot already used by any player. Newly
+started players share that same daily snapshot. Practice uses published manual
+sets. Downloads never overwrite the manual editor's draft/published index.
+
+## AWS deployment and operations
+
+Initial operator setup, from this repository:
+
+```powershell
+npm ci --prefix pipeline
+.venv/Scripts/python.exe -m pip install -r pipeline/requirements.txt
+aws sso login --profile sgl-admin-sso
+.venv/Scripts/python.exe pipeline/deploy.py --profile sgl-admin-sso
+.venv/Scripts/python.exe pipeline/setup_github.py --profile sgl-admin-sso
+```
+
+For later manual deployments, add `--reuse-scenes`. Region defaults to
+`us-east-1`. The actual profile is `sgl-admin-sso`; `splitgates` was not configured.
+Deployment writes private host settings under `.local/pipeline/`, never to Git.
+The initial render schedule starts tomorrow; today's existing puzzle is retained.
+
+CloudFormation stacks `PortleCluesStorage` and `PortleCluesPipeline` manage:
+
+- A private, encrypted, versioned S3 bucket for portal-only source scenes,
+  configurations, frozen daily plans, manifests, and PNGs. Public access is blocked.
+- A coordinator, SQS render queue with three attempts and a dead-letter queue,
+  and a Chromium worker capped at two concurrent executions.
+- A daily 06:00 render/refill schedule and hourly refill/health checks in the
+  configured timezone.
+- A bearer-authenticated sync endpoint. S3 image links expire after ten minutes;
+  the bot verifies SHA-256, image sizes, map identity, timezone, and completeness
+  before committing an imported set.
+- CloudWatch alarms below seven and three consecutive ready days, independently
+  for producer and host; render-failure and dead-letter alarms; fourteen-day logs.
+
+Alerts target the stack's SNS topic. To receive email, rerun deployment with
+`--alert-email your-address` and confirm the SNS subscription email, or subscribe
+your existing incident destination. A topic without subscribers does not deliver
+notifications. Alarm state remains visible in CloudWatch.
+
+Inspect `/aws/lambda/portle-clues-worker` and
+`/aws/lambda/portle-clues-coordinator` for failed renders. Fix and redeploy; the
+coordinator requeues absent sets hourly. Inspect dead letters before redriving;
+obsolete-generation jobs are safely ignored. Previously installed sets remain
+playable through network/render failures. When a scheduled day is absent, the
+bot retains the manual published-library fallback; an empty fallback requires
+operator intervention. Keep the buffer alarms actionable before relying on it.
+
+To pause rendering, disable both `portle-clues-daily` and `portle-clues-health`
+EventBridge Scheduler schedules. To stop imports, remove both pipeline settings
+from the host and restart. Existing frozen daily snapshots remain intact; new
+unscheduled days use the manual pool. Never delete images referenced by past
+rounds. Storage intentionally retains release objects and S3 versions; monitor
+growth before introducing a retention policy.
+
+## Prepare or replace private source scenes
+
+AWS does not run the game or need the game archives. The first deployment uses
+minimal portal-only scene inputs prepared locally from the installed game with
+the pinned Portal Atlas reader. No game meshes, textures, keys, mapping files,
+raw archives, coordinates, or rendered clues belong in this source repository.
+
+The preparation helper requires the adjacent `PortalAtlas` checkout with its
+existing `.tools` .NET/CUE4Parse/Oodle setup, private `data/key.txt` and
+`data/mappings.json`, plus its Python environment with NumPy. It builds the
+tracked `pipeline/tools/WallExport` reader, caps extraction at two readers with
+two CPUs each, and does not launch or modify the game:
+
+```powershell
+../PortalAtlas/.venv/Scripts/python.exe pipeline/tools/prepare_scenes.py `
+  --paks 'C:/Program Files (x86)/Steam/steamapps/common/Splitgate 2/PortalWars2/Content/Paks' `
+  --output .local/pipeline/scenes
+```
+
+Remove the ignored `raw` extraction cache before re-extracting a new game build;
+otherwise it intentionally reuses prior reports. Review the counts and screenshots
+before deploying changed source scenes without `--reuse-scenes`. The bundled
+roster has thirty maps. Initial extraction matches the previously recorded raw
+wall counts; these are authored portal-wall objects, not a verified live-game
+eligibility count.
+
+## Local validation
+
+```powershell
+.venv/Scripts/python.exe -m unittest discover -s tests
+npm test --prefix pipeline
+$env:PORTLE_CHROME='C:/Program Files/Google/Chrome/Application/chrome.exe'
+node pipeline/render-local.mjs .local/pipeline/scenes/SCENE_HASH.json .local/pipeline/review
+.venv/Scripts/python.exe pipeline/verify.py
+```
+
+`pipeline/verify.py` checks the live endpoint's authentication, downloads the full
+buffer into disposable storage, plays all six clues on every imported day,
+and checks restart/outage behavior. It suppresses health acknowledgements so a
+successful local test cannot claim the production bot is ready.
+
+For another isolated test, point `PORTLE_DATABASE` and `PORTLE_CLUES` at new
+directories under `.local`, load only the private pipeline settings, and run
+`sync-clues`. Do not connect a second Discord bot or copy a production database
+into an experiment. The sync command acknowledges host readiness; local validation
+acknowledgements alone are not proof that the production bot is configured.

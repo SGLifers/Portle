@@ -1,0 +1,12 @@
+{
+  "version":"atlas-progressive-v1",
+  "width":1280,
+  "height":800,
+  "fov":47,
+  "minimum":4,
+  "distribution":"progressive",
+  "fixedCamera":false,
+  "background":"#0d141d",
+  "color":"#60cbbf",
+  "outline":"#91ffe8"
+}

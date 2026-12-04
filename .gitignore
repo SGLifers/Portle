@@ -5,6 +5,9 @@
 data/*
 !data/.gitkeep
 .local/
+node_modules/
+pipeline/**/bin/
+pipeline/**/obj/
 __pycache__/
 *.pyc
 *.sqlite*

@@ -13,7 +13,7 @@ def main():
     parser=argparse.ArgumentParser(description='Portle · guess the arena from portal placements')
     sub=parser.add_subparsers(dest='command',required=True)
     importer=sub.add_parser('import-assets');importer.add_argument('--source',default=str(ROOT.parent/'PortalAtlas/data/scenes'))
-    sub.add_parser('bot');sub.add_parser('doctor')
+    sub.add_parser('bot');sub.add_parser('doctor');sub.add_parser('sync-clues')
     editor=sub.add_parser('editor');editor.add_argument('--port',type=int,default=8742)
     sample=sub.add_parser('render-sample');sample.add_argument('--stage',type=int,choices=range(1,7),default=4);sample.add_argument('--view',choices=['iso','top'],default='iso')
     args=parser.parse_args()
@@ -37,9 +37,17 @@ def main():
     try:reset_servers=reset_guild_ids(os.getenv('PORTLE_RESET_GUILD_IDS','')) if args.command in ('bot','doctor') else frozenset()
     except ValueError as error:parser.exit(2,str(error)+'\n')
     from .store import GameStore
+    from .pipeline import ClueSync
+    pipeline=ClueSync.from_env() if args.command in ('bot','doctor','sync-clues') else None
     timezone_name=os.getenv('PORTLE_TIMEZONE','UTC')
     database=Path(os.getenv('PORTLE_DATABASE',str(ROOT/'data/portle.sqlite3')))
-    store=GameStore(database,catalog,timezone_name,clues=clues)
+    store=GameStore(database,catalog,timezone_name,clues=clues,schedule_enabled=bool(pipeline))
+    store.clue_sync=pipeline
+    if args.command=='sync-clues':
+        if pipeline is None:parser.exit(2,'Configure PORTLE_PIPELINE_URL and PORTLE_PIPELINE_TOKEN locally.\n')
+        try:print(json.dumps(pipeline.sync(store)))
+        except Exception:parser.exit(2,'Clue sync failed; existing clues are preserved. Check configuration and pipeline health.\n')
+        return 0
     if args.command=='render-sample':
         from .game import apply_action,GameError
         try:state=store.start('local-art-preview','practice')
@@ -51,7 +59,7 @@ def main():
     if guild and (not guild.isdigit() or int(guild)<=0):parser.exit(2,'DISCORD_GUILD_ID must be a positive server ID.\n')
     client=PortleClient(store,int(guild) if guild else None,reset_guild_ids=reset_servers)
     if args.command=='doctor':
-        print(json.dumps({'maps':len(catalog.maps),'portals':sum(len(m.get('portals',[])) for m in catalog.maps),'clueSource':source,'publishedClueSets':len(clues.published()) if clues else None,'timezone':timezone_name,
+        print(json.dumps({'maps':len(catalog.maps),'portals':sum(len(m.get('portals',[])) for m in catalog.maps),'clueSource':source,'publishedClueSets':len(clues.published()) if clues else None,'timezone':timezone_name,'scheduledClueSyncConfigured':bool(pipeline),
             'commandScope':'single development server' if guild else 'global: all installed servers','serverInstallOnly':True,
             'resetAllowlistedServerCount':len(reset_servers),
             'discordSdk':__import__('discord').__version__,'commands':client.tree.get_commands()[0].to_dict(client.tree),

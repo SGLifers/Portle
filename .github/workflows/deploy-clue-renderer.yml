@@ -1,0 +1,35 @@
+name: Deploy clue renderer
+on:
+  push:
+    branches: [main]
+    paths: ['pipeline/**', '.github/workflows/deploy-clue-renderer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: portle-clue-renderer
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: pipeline/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --prefix pipeline
+      - run: npm test --prefix pipeline
+      - run: pip install -r pipeline/requirements.txt
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::976677006131:role/portle-clues-renderer-deploy
+          aws-region: us-east-1
+      - run: python pipeline/deploy.py --reuse-scenes --region us-east-1

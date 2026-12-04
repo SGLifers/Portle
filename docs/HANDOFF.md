@@ -1,5 +1,48 @@
 # Portle handoff — 2026-11-03
 
+## Automated clue pipeline — 2026-12-04
+
+User authorized implementation, testing and AWS deployment. Their corrected
+account name was `sgl`; the configured matching profile is `sgl-admin-sso`,
+account 976677006131, us-east-1. Added an independently deployed Node/Chromium
+renderer using real portal-only scene data and the Atlas camera/group planner.
+All thirty source scenes match the prior raw counts; screenshots contain only
+portal shapes, without labels, geometry, IDs or filenames revealing the map.
+Source scenes and generated images stay private under ignored `.local` and S3.
+No game launch, game/worker modification, live Discord connection or sends.
+
+`PortleCluesStorage` and `PortleCluesPipeline` deployed successfully. SQS workers
+have rendered the fourteen-day buffer starting 2026-12-05. S3 missing-key handling
+initially failed because ListBucket was absent; corrected and verified live.
+Daily06:00 and hourly schedules use America/Los_Angeles. Private bearer-auth sync,
+immutable manifests/images/plans, versioned source scenes, retries/dead letters,
+producer/host buffer metrics, seven/three-day alarms and SNS topic are deployed.
+Today is frozen before release activation; future versions regenerate future days.
+No SNS notification recipient has been supplied, so alarm delivery needs a
+confirmed subscription. See docs/AUTOMATED_CLUES.md for operator instructions.
+
+Bot imports into an additive scheduled_clues table and existing immutable image
+storage, without touching manual drafts/published packs. It checks six distinct
+PNGs, hashes, size/identity/timezone, and commits only complete validated sets.
+Startup and fifteen-minute imports retain old working sets on failure; existing
+daily snapshots survive new releases, restarts, and fallback. Practice stays on
+published manual sets. Optional URL/token settings enable this; manual is still
+the default. No production player DB/library was used in these tests.
+
+Validation: Python179 tests, OK with3 private-asset skips (176 passed). Renderer
+planning tests and unauthenticated API rejection tests pass. Six real Stadium
+screenshots rendered locally. Live AWS endpoint tested for absent/wrong-token401;
+all14 days/84 images downloaded into disposable storage and played through six
+turns, with restart and simulated-outage retention verified. The live verifier
+deliberately suppresses host health ACKs: production bot activation is not proven
+by these local tests. Private host settings: .local/pipeline/hosting.env. Preserve
+the established bot timezone; resolve any mismatch before enabling the pipeline.
+
+GitHub main-only OIDC renderer-deploy role installed; workflow publication and
+actual Actions validation are the remaining deployment checks at this milestone.
+The hosted bot still needs the new source and private env settings, followed by
+one restart. Future renderer-only updates deploy independently and auto-import.
+
 ## Automatic results across shared servers — 2026-12-04
 
 User requested default-on result posting to all shared servers with individual

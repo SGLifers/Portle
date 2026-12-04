@@ -16,6 +16,12 @@ raw coordinates and revealing filenames out of unsolved clue payloads. Share
 results without spoilers. Validate turn limits, restart persistence, concurrent
 interaction handling, private game ownership and daily rollover with tests.
 
+The user explicitly authorized an optional AWS screenshot-rendering pipeline.
+See docs/AUTOMATED_CLUES.md. It imports verified six-image daily sets separately
+from the manual library index, keeps a fourteen-day buffer, and freezes started
+puzzles. Keep it opt-in via the private pipeline URL/token; preserve the manual
+fallback and practice pool. Never commit extracted source scenes or credentials.
+
 Before board edits/attachments or board actions that consume a turn, verify the
 actual original Discord response is ephemeral and its interaction recipient
 matches the actor/round owner. Missing privacy/recipient metadata or failed

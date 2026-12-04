@@ -1,0 +1,36 @@
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import puppeteer from 'puppeteer-core';
+const root=path.dirname(fileURLToPath(import.meta.url));
+
+export async function render(scene,recipe,seed){
+  if(!scene.nodes?.length||!recipe.version)throw Error('Missing render input');
+  const files=new Map([['/','index.html'],['/view.mjs','view.mjs'],['/atlas-batch.js','atlas-batch.js'],['/portal-groups.js','portal-groups.js'],['/three.js','vendor/three.module.js']]);
+  const server=http.createServer(async(req,res)=>{
+    const file=files.get(req.url);if(!file){res.writeHead(404).end();return;}
+    try{res.setHeader('Content-Type',file.endsWith('.html')?'text/html':'text/javascript');res.end(await fs.readFile(path.join(root,file)));}catch{res.writeHead(500).end();}
+  });
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  let browser;
+  try{
+    let options={executablePath:process.env.PORTLE_CHROME,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--hide-scrollbars']};
+    if(process.env.AWS_LAMBDA_FUNCTION_NAME){const {default:chromium}=await import('@sparticuz/chromium');options={...options,executablePath:await chromium.executablePath(),args:[...chromium.args,'--enable-unsafe-swiftshader']};}
+    if(!options.executablePath)throw Error('Set PORTLE_CHROME for local rendering');
+    browser=await puppeteer.launch(options);
+    const page=await browser.newPage();await page.setViewport({width:recipe.width,height:recipe.height,deviceScaleFactor:1});
+    const failures=[];page.on('pageerror',e=>failures.push(e.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}/`,{waitUntil:'networkidle0'});
+    await page.waitForFunction('typeof window.renderClue === "function"');
+    const setup=await page.evaluate(({scene,recipe,seed})=>window.prepare(scene,recipe,seed),{scene,recipe,seed});
+    const images=[];
+    for(let stage=0;stage<6;stage++){
+      const visiblePixels=await page.evaluate(i=>window.renderClue(i),stage);
+      if(visiblePixels<10)throw Error('Blank or invisible clue');
+      images.push(Buffer.from(await page.screenshot({type:'png',omitBackground:false})));
+    }
+    if(failures.length)throw Error('Browser rendering failed');
+    return {images,counts:setup.counts,wallCount:scene.nodes.length};
+  }finally{await browser?.close();await new Promise(r=>server.close(r));}
+}

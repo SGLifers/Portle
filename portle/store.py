@@ -13,10 +13,10 @@ from .game import GameError,new_state,apply_action,portal_order
 
 
 class GameStore:
-    def __init__(self,path,catalog,timezone_name='UTC',clock=None,clues=None):
+    def __init__(self,path,catalog,timezone_name='UTC',clock=None,clues=None,schedule_enabled=False):
         self.path=Path(path);self.path.parent.mkdir(parents=True,exist_ok=True)
         self.catalog=catalog;self.zone=ZoneInfo(timezone_name);self.clock=clock or (lambda:datetime.now(timezone.utc))
-        self.clues=clues
+        self.clues=clues;self.schedule_enabled=schedule_enabled
         with self.connection() as db:
             db.executescript('''
                 PRAGMA journal_mode=WAL;
@@ -28,6 +28,7 @@ class GameStore:
                 CREATE TABLE IF NOT EXISTS result_posts(round_id TEXT PRIMARY KEY,status TEXT NOT NULL,message_id TEXT);
                 CREATE TABLE IF NOT EXISTS daily_resets(event_id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,user_id TEXT NOT NULL,guild_id TEXT NOT NULL,day TEXT NOT NULL,old_state TEXT,new_round_id TEXT,created_at TEXT NOT NULL);
                 CREATE INDEX IF NOT EXISTS round_owner ON rounds(user_id,mode);
+                CREATE TABLE IF NOT EXISTS scheduled_clues(day TEXT PRIMARY KEY,manifest_id TEXT NOT NULL,payload TEXT NOT NULL,verified_at TEXT NOT NULL);
             ''')
             db.execute('INSERT OR IGNORE INTO settings VALUES (?,?)',('seed',secrets.token_hex(32)))
         self.path.chmod(0o600)
@@ -55,6 +56,15 @@ class GameStore:
         today=self.today().isoformat();pid=('manual:' if self.clues else '')+('daily:'+today if mode=='daily' else 'practice:'+uuid.uuid4().hex)
         row=db.execute('SELECT snapshot FROM puzzles WHERE id=?',(pid,)).fetchone()
         if row:return json.loads(row['snapshot'])
+        scheduled=db.execute('SELECT payload FROM scheduled_clues WHERE day=?',(today,)).fetchone() if mode=='daily' and self.clues and self.schedule_enabled else None
+        if scheduled:
+            ready=json.loads(scheduled['payload'])
+            selected=next((m for m in self.catalog.maps if m['id']==ready['mapId']),None)
+            if selected is None:raise GameError('The scheduled puzzle map is not in the answer roster.')
+            for digest in ready['images']:self.clues.image(digest)
+            puzzle={'id':pid,'day':today,'map':selected,'catalogRevision':self.catalog.revision,'clueSource':'manual','clueImages':ready['images'],'cluePack':ready['manifestId'],'strategyVersion':ready['strategyVersion']}
+            db.execute('INSERT INTO puzzles VALUES (?,?)',(pid,json.dumps(puzzle)))
+            return puzzle
         seed=db.execute('SELECT value FROM settings WHERE key=?',('seed',)).fetchone()['value']
         maps=sorted(self.catalog.maps,key=lambda m:m['id'])
         published=self.clues.published() if self.clues else {}

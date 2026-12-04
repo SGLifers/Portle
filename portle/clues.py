@@ -66,8 +66,8 @@ class ClueLibrary:
     @staticmethod
     def _pack(data,map_id):
         return data['packs'].setdefault(map_id,{'draft':[None]*6,'published':None})
-    def upload(self,map_id,slot,content):
-        index=self._slot(slot)
+    @staticmethod
+    def normalize(content):
         if not isinstance(content,bytes) or not 0<len(content)<=MAX_BYTES:raise GameError('Choose an image smaller than 8 MiB.')
         try:
             with warnings.catch_warnings():
@@ -85,12 +85,24 @@ class ClueLibrary:
         except (UnidentifiedImageError,OSError,ValueError,Image.DecompressionBombWarning,Image.DecompressionBombError) as exc:
             raise GameError('That file could not be read as a safe screenshot.') from exc
         if len(pixels)>MAX_BYTES:raise GameError('PNG output exceeds 8 MiB; export a smaller screenshot.')
+        return pixels
+    def _save_image(self,pixels):
         digest=hashlib.sha256(pixels).hexdigest();destination=self.root/'images'/(digest+'.png')
+        if destination.exists():
+            if hashlib.sha256(destination.read_bytes()).hexdigest()!=digest:raise GameError('An existing clue image is corrupt.')
+        else:
+            temp=destination.with_suffix('.'+secrets.token_hex(8)+'.tmp')
+            try:temp.write_bytes(pixels);temp.chmod(0o600);os.replace(temp,destination)
+            finally:temp.unlink(missing_ok=True)
+        return digest
+    def install(self,content):
+        """Install an immutable image without editing drafts or published packs."""
+        pixels=self.normalize(content)
+        with self._thread_lock,library_lock(self.root/'index.lock'):return self._save_image(pixels)
+    def upload(self,map_id,slot,content):
+        index=self._slot(slot);pixels=self.normalize(content)
         with self._edit() as data:
-            if not destination.exists():
-                temp=destination.with_suffix('.'+secrets.token_hex(8)+'.tmp')
-                try:temp.write_bytes(pixels);temp.chmod(0o600);os.replace(temp,destination)
-                finally:temp.unlink(missing_ok=True)
+            digest=self._save_image(pixels)
             self._pack(data,map_id)['draft'][index]=digest
         return digest
     def clear(self,map_id,slot):

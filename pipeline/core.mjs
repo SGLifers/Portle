@@ -1,0 +1,23 @@
+import {createHash} from 'node:crypto';
+export const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+export function dateInZone(now,zone){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');}
+export function addDays(day,n){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+export function daysFor(config,now=new Date()){
+  const today=dateInZone(now,config.timezone),start=today<config.firstDate?config.firstDate:today;
+  const end=addDays(today,config.horizon);
+  const out=[];for(let day=start;day<=end;day=addDays(day,1))out.push(day);return out;
+}
+export function planFor(config,day){
+  const maps=[...config.maps].sort((a,b)=>sha(config.scheduleSeed+a.mapId).localeCompare(sha(config.scheduleSeed+b.mapId)));
+  if(!maps.length)throw Error('Empty map pool');
+  const index=Math.floor(Date.parse(day+'T12:00:00Z')/86400000)%maps.length;
+  return {version:1,day,mapId:maps[index].mapId,seed:sha(config.scheduleSeed+':'+day),timezone:config.timezone};
+}
+export function contiguous(days,start){const ready=new Set(days);let n=0;while(ready.has(addDays(start,n)))n++;return n;}
+export function validateManifest(m,day,config){
+  if(m.version!==1||m.day!==day||m.generation!==config.generation||m.timezone!==config.timezone||!config.maps.some(x=>x.mapId===m.mapId))throw Error('Invalid manifest identity');
+  if(!Array.isArray(m.images)||m.images.length!==6||new Set(m.images.map(i=>i.sha256)).size!==6)throw Error('Expected six distinct clues');
+  for(const i of m.images)if(!/^[a-f0-9]{64}$/.test(i.sha256)||i.key!=='images/'+i.sha256+'.png'||!Number.isInteger(i.bytes)||i.bytes<100||i.bytes>8*1024*1024)throw Error('Invalid image reference');
+  if(!Array.isArray(m.counts)||m.counts.length!==6||m.counts[5]!==m.wallCount||m.counts.some((n,i)=>!Number.isInteger(n)||n<1||(i&&n<m.counts[i-1])))throw Error('Invalid reveal counts');
+  return m;
+}

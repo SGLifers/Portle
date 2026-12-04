@@ -490,6 +490,9 @@ class PortleClient(discord.Client):
         self._announcement_lock=asyncio.Lock()
 
     async def setup_hook(self):
+        if getattr(self.store,'clue_sync',None):
+            try:await asyncio.to_thread(self.store.clue_sync.sync,self.store)
+            except Exception as error:logging.getLogger(__name__).warning('Clue sync unavailable; retained local clues (%s)',type(error).__name__)
         try:
             if self.guild_id:
                 guild=discord.Object(id=self.guild_id);self.tree.copy_global_to(guild=guild);commands=await self.tree.sync(guild=guild)
@@ -514,13 +517,26 @@ class PortleClient(discord.Client):
         # Bisect's panel recognizes this exact stdout marker after Discord is ready.
         print('successfully finished startup',flush=True)
         if not self.announcement_loop.is_running():self.announcement_loop.start()
+        if getattr(self.store,'clue_sync',None) and not self.clue_sync_loop.is_running():self.clue_sync_loop.start()
 
     async def close(self):
+        self.clue_sync_loop.cancel()
+        sync_task=self.clue_sync_loop.get_task()
+        if sync_task is not None:
+            with suppress(asyncio.CancelledError):await sync_task
         self.announcement_loop.cancel()
         task=self.announcement_loop.get_task()
         if task is not None:
             with suppress(asyncio.CancelledError):await task
         await super().close()
+
+    @tasks.loop(minutes=15)
+    async def clue_sync_loop(self):
+        try:await asyncio.to_thread(self.store.clue_sync.sync,self.store)
+        except Exception as error:logging.getLogger(__name__).warning('Clue sync unavailable; retained local clues (%s)',type(error).__name__)
+
+    @clue_sync_loop.before_loop
+    async def before_clue_sync(self):await self.wait_until_ready()
 
     @tasks.loop(seconds=60)
     async def announcement_loop(self):

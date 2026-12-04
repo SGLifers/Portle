@@ -20,6 +20,11 @@ this manual workflow. Python 3.12+ is recommended; dependencies stay in `.venv`.
 See [manual clue guide](docs/MANUAL_CLUES.md) for the full capture/edit/publish
 workflow, image limits and backup instructions.
 
+An optional [automated daily clue pipeline](docs/AUTOMATED_CLUES.md) renders
+screenshots in AWS, keeps fourteen future days ready, and imports them into the
+bot automatically. Renderer updates deploy independently of the Discord bot.
+Without pipeline configuration, the manual workflow remains the default.
+
 ## Windows local setup
 
 From PowerShell in this repository:

@@ -4,6 +4,11 @@ Use a Python Discord bot server. The hosted service runs the Discord bot only;
 keep Portal Atlas and the clue editor on your own computer. No public website,
 reverse proxy or inbound web port is required.
 
+For automatic daily clues, see [automated clue setup](AUTOMATED_CLUES.md#activate-on-the-bot-host).
+The host downloads PNGs over HTTPS; rendering runs separately in AWS. Enabling it
+requires the pipeline URL/token and a matching timezone, plus one source update
+and restart. Preserve the existing hosted database and full clue library.
+
 ## 1. Install the application code
 
 Stop the hosting server before changing its files. In the Starbase panel's Files
