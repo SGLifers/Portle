@@ -66,7 +66,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual((self.clues.root/'index.json').read_bytes(),original_index)
         self.now+=timedelta(days=1);self.assertTrue(self.store.image(self.store.start('11')))
     def test_bad_identity_and_partial_manifest_are_rejected(self):
-        for alter in [lambda m:m.update(mapId='unknown'),lambda m:m.update(timezone='America/Los_Angeles'),lambda m:m.update(images=m['images'][:5]),lambda m:m['images'][0].update(key='../secret')]:
+        for alter in [lambda m:m.update(mapId='unknown'),lambda m:m.update(day='20261205'),lambda m:m.update(timezone='America/Los_Angeles'),lambda m:m.update(images=m['images'][:5]),lambda m:m['images'][0].update(key='../secret')]:
             self.data['manifests']=[self.manifest('2026-12-05')];alter(self.data['manifests'][0])
             with self.assertRaises(GameError):self.sync.sync(self.store)
         with self.store.connection() as db:self.assertEqual(db.execute('SELECT count(*) FROM scheduled_clues').fetchone()[0],0)

@@ -11,7 +11,10 @@ def main():
     provider=f'arn:aws:iam::{account}:oidc-provider/token.actions.githubusercontent.com'
     if provider not in [p['Arn'] for p in iam.list_open_id_connect_providers()['OpenIDConnectProviderList']]:
         iam.create_open_id_connect_provider(Url='https://token.actions.githubusercontent.com',ClientIDList=['sts.amazonaws.com'])
-    trust={'Version':'2012-10-17','Statement':[{'Effect':'Allow','Principal':{'Federated':provider},'Action':'sts:AssumeRoleWithWebIdentity','Condition':{'StringEquals':{'token.actions.githubusercontent.com:aud':'sts.amazonaws.com','token.actions.githubusercontent.com:sub':'repo:SGLifers/Portle:ref:refs/heads/main'}}}]}
+    # This repository's actual GitHub token includes immutable owner/repository
+    # IDs. Match the observed CloudTrail subject exactly, including the branch.
+    subject='repo:SGLifers@324212136/Portle@1448937615:ref:refs/heads/main'
+    trust={'Version':'2012-10-17','Statement':[{'Effect':'Allow','Principal':{'Federated':provider},'Action':'sts:AssumeRoleWithWebIdentity','Condition':{'StringEquals':{'token.actions.githubusercontent.com:aud':'sts.amazonaws.com','token.actions.githubusercontent.com:sub':subject}}}]}
     name='portle-clues-renderer-deploy'
     try:iam.create_role(RoleName=name,AssumeRolePolicyDocument=json.dumps(trust),Description='Only SGLifers/Portle main may deploy the clue pipeline',MaxSessionDuration=3600)
     except ClientError as e:

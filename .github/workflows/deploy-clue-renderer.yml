@@ -32,4 +32,6 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::976677006131:role/portle-clues-renderer-deploy
           aws-region: us-east-1
+          retry-max-attempts: 3
+          action-timeout-s: 120
       - run: python pipeline/deploy.py --reuse-scenes --region us-east-1
