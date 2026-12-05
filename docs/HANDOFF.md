@@ -42,8 +42,16 @@ Initial v6 source02a3a99 was published and deployed before the user clarified th
 Royale crop: https://github.com/SGLifers/Portle/actions/runs/47461037822
 Release548c8130e2c475caa8b68cd2 rendered14/14 days and passed live authentication,
 84-image playability, restart/outage retention, fixed dimensions/no-compass checks;
-health acknowledgement suppressed. Logs: verify-live-framing.log. v7 adds the
-Royale crop; its publication/deployment pending at this milestone.
+health acknowledgement suppressed. Logs: verify-live-framing.log. v7 source
+e3b1c82 published and deployment passed:
+https://github.com/SGLifers/Portle/actions/runs/47461901805
+Release6aa1b6ef2d6210de3f2cfb24 reused57 sources and regenerated14/14 future days.
+Live verification passed authentication,14 days/84 playable images,1701 rendered
+connections, restart/outage retention, identical dimensions across all six clues
+for every day, all14 sets cropped, and zero compass pixels in all84 images.
+Actual Linux output inspected: .local/pipeline/live-framed-v7-final.png.
+Dead letters empty. Production health acknowledgement suppressed; this does not
+prove hosted bot activation. Log: verify-live-framing-v7.log.
 Existing sync can import future
 captures without a bot restart; old/started puzzles intentionally retain images.
 
