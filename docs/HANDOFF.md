@@ -53,8 +53,14 @@ CloudSaveManifest, cached saves and other repositories were never changed.
 
 Initial manual AWS deployment succeeded with35 sources/14 ready days, release
 60e9a6f835a29b9039405369, through existing sgl-admin-sso CLI temporary credentials;
-log .local/pipeline/deploy-community.log. Need publish source and verify Actions
-reuse35 sources, then run live import verification. Existing daily plans
+log .local/pipeline/deploy-community.log. Source3216c85 published to main;
+Actions deployment succeeded: https://github.com/SGLifers/Portle/actions/runs/47454283284
+Release29e1ae9049f6d7f92b73c5fd reused35 sources, including all five Community
+scenes, and rendered14/14 ready days. Live import verification passed for14 days,
+84 playable images and8827 rendered connections, including authentication,
+restart and outage retention. It suppressed production health acknowledgement;
+this is not evidence of hosted-bot readiness. Log: verify-live-community.log.
+Existing daily plans
 must remain frozen; Community answers enter newly allocated dates beyond the
 fourteen-day buffer. Hosted bot needs source/default catalogue update and restart
 for the new menu; no hosted UI access or live Discord session was available.
