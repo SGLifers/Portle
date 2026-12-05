@@ -45,7 +45,21 @@ nullable warnings,0 errors). Exact screenshot reproduced at517x653, same six
 reveal/raw/pair counts; inspected callout-tethers-final.png. Full57-map render
 check passed342 distinct nonblank PNGs with expected raw/pair counts per reveal:
 .local/pipeline/check-wall-tethers.mjs, check-wall-tethers.log; captures in
-wall-tether-review/review.json. Deployment/live verification pending.
+wall-tether-review/review.json. Independently compared all57 sets to v8: same
+dimensions/reveal/raw/pair counts; all27 zero-route sets remain byte-identical.
+
+Source0ab132c pushed main. GitHub Actions deployment succeeded:
+https://github.com/SGLifers/Portle/actions/runs/47469305130
+Release e7f65b85b319a8073baf5e5f reused all57 unchanged sources, ready14/14.
+Live .venv/Scripts/python.exe .local/pipeline/verify-live-wall-tethers.py passed:
+14 days/84 playable PNGs, auth, saved-round restart, outage retention; all14
+manifests declare dashed-wall-tethers, all sets keep fixed crop dimensions and
+all84 images lack the compass. Counts unchanged:1072 displayed pairs versus1701
+directed rays in current buffer. Actual Linux preview inspected at
+.local/pipeline/live-wall-tethers-final.png. Log verify-live-wall-tethers.log;
+production health acknowledgement suppressed. System Python lacks tzdata;
+use Portle's .venv for this verifier. Started/frozen clues remain unchanged.
+Missing-link correctness remains qualified above, not repaired or game-verified.
 
 ## One displayed connection per wall pair — 2026-12-04
 
