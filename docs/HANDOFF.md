@@ -1,5 +1,52 @@
 # Portle handoff — 2026-11-03
 
+## Marked route gaps and wall tethers — 2026-12-04
+
+User said Proceed and attached two marked locations: missing connection near
+74.8%,25.1% and trace ending short of a wall near71.6%,60.4%. Matched attachment
+to .local/pipeline/live-route-display-final.png exactly (517x653 native crop).
+Private callout-manifest.json and callout-render-input.json reconstruct its
+actual saved daily seed/camera; keep those and all future answer/date associations
+private. Projection data: callout-projection.json. Markers fall between walls,
+so asked whether first means isolated pink wall or connected purple wall. No
+answer yet; do not claim a uniquely identified wall from those coordinates.
+
+For the neighbouring upper pair, both targets are approached from their unsupported
+back face in the current placement model (facing cosines about-.95 and-.96;
+threshold+.035). Absence of that pair is consistent with the model. Separately,
+the isolated pink wall's29 eligible incoming centre samples all hit proxies:
+18 ordinary meshes,11 race-objective OverlapMesh spheres. Across this map's7
+isolated walls, a9-point aperture-safe target grid found19 mesh/brush-clear
+samples on3 other walls, representing7 pairs. None on the marked pink wall.
+These are diagnostic candidates only; no routes/source scenes were changed.
+Private probe: .local/pipeline/probe-charlie.py, probe-charlie.log,
+charlie-gaps.json. Rebuilt mesh BVH from cached native assets, at most2 CPUs.
+
+Added RouteExport --inspect-packages=<private-json-path-list> for read-only
+default/Blueprint inspection. Built with pinned .NET/CUE4Parse; exported the
+race-objective Blueprint to .local/pipeline/collision-audit. Its OverlapMesh
+has no serialized BodyInstance/collision profile; parent is native game code.
+Absence is unknown, not proof of NoCollision. Do not remove these obstacles or
+claim the isolated wall is unreachable without resolving channel/runtime state.
+No Steam/game launch, installed edits, host workers or Atlas source edits.
+
+atlas-framed-v9 fixes floating source ends with separate dashed wall tethers.
+Solid rays and representative pair selection remain unchanged. connectionTethers
+joins existing ray endpoints to corresponding wall centres, deduplicates exact
+segments and skips near-zero segments. It is invoked only on already filtered
+representatives: no hidden endpoints or reciprocal overdraw. Tethers are diagram
+aids, not checked shots or movement. routes.tethers controls them; manifests
+declare connectionAnchors=dashed-wall-tethers without changing connection counts.
+Blank-clue checks hide both ray and tether overlays. Cameras, crops and source
+topology remain unchanged; SG1/Community still withhold all connections.
+
+Validation:24 Node tests passed; RouteExport build succeeded (3 existing
+nullable warnings,0 errors). Exact screenshot reproduced at517x653, same six
+reveal/raw/pair counts; inspected callout-tethers-final.png. Full57-map render
+check passed342 distinct nonblank PNGs with expected raw/pair counts per reveal:
+.local/pipeline/check-wall-tethers.mjs, check-wall-tethers.log; captures in
+wall-tether-review/review.json. Deployment/live verification pending.
+
 ## One displayed connection per wall pair — 2026-12-04
 
 After the route audit user asked "Whats next?" Proceeded with the recommended

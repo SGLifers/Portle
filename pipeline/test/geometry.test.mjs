@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {portalGeometry,viewPoint,guideLayout,portalConnections,visibleConnections,displayConnections} from '../renderer/geometry.mjs';
+import {portalGeometry,viewPoint,guideLayout,portalConnections,visibleConnections,displayConnections,connectionTethers} from '../renderer/geometry.mjs';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 
@@ -75,6 +75,19 @@ test('route rendering rejects absent provenance, unknown endpoints, and invalid 
     s=>s.routes.edges[0].target='A',s=>s.routes.edges[0].path[1][0]=NaN,
     s=>s.routes.edges[0].path.push([2,0,0]),
   ]){const bad=structuredClone(scene);change(bad);assert.throws(()=>portalConnections(bad,true));}
+});
+
+test('wall tethers touch both ends without moving checked shots or leaking hidden partners',()=>{
+  const nodes=[{id:'A',position:[0,0,0]},{id:'B',position:[10,0,0]},{id:'C',position:[20,0,0]}];
+  const edges=[{source:'A',target:'B',path:[[1,0,1],[10,0,0]]},{source:'B',target:'C',path:[[11,0,0],[20,0,1]]}];
+  const before=structuredClone(edges),shown=displayConnections(edges,new Set(['A','B']));
+  assert.deepEqual(connectionTethers(shown,nodes),[[[0,0,0],[1,0,1]]]);
+  assert.deepEqual(connectionTethers(displayConnections(edges,new Set(['A'])),nodes),[]);
+  const all=connectionTethers(displayConnections(edges,new Set(['A','B','C'])),nodes);
+  assert.ok(all.some(s=>JSON.stringify(s)===JSON.stringify([[20,0,0],[20,0,1]])),'Offset target lost its wall tether');
+  assert.deepEqual(edges,before);
+  assert.throws(()=>connectionTethers(shown,[]),/Missing connection wall/);
+  assert.equal(connectionTethers([...shown,...shown],nodes).length,1,'Identical tethers should not overdraw');
 });
 
 test('Community saves can explicitly withhold unverified routes but cannot smuggle edges',()=>{

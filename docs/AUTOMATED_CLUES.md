@@ -96,6 +96,11 @@ another wall's centre. Stored directions and face variants remain separate in
 the source data. `atlas-framed-v8` displays one existing checked ray for each
 unordered wall pair, selected deterministically and unchanged as more walls are
 revealed. It never invents a centre-to-centre segment or reverse direction.
+`atlas-framed-v9` adds short dashed wall tethers from a wall's centre to its
+sampled shot endpoint, so the connection can be followed all the way to its wall.
+These are diagram aids, not collision-checked shot segments or player movement.
+The solid ray, pair selection, direction and inferred topology remain unchanged.
+Tethers are deduplicated and only drawn for already visible representative rays.
 These are an incomplete inference model;
 they do not establish actual linked portal pairs or complete gameplay travel.
 Candidate rays are checked against asset collision proxies,
@@ -107,7 +112,9 @@ endpoint may be unrevealed, the sampled shot may fail while other placements wor
 or the entire category's collision validation may be withheld. Static proxy
 checks have not been validated against a live game. Rendering checks and counts
 confirm consistency with this model, not completeness or gameplay correctness.
-`routes.enabled`, `routes.color`, and `routes.opacity` control the overlay.
+`routes.enabled`, `routes.color`, `routes.opacity` and `routes.tethers` control
+the overlay. Private manifests identify the optional tether style with
+`connectionAnchors:dashed-wall-tethers`; tethers are not counted as new links.
 Private manifests retain directed `connectionCounts` and separately report
 `displayConnectionCounts` with `connectionDisplay:one-per-wall-pair`. Displayed
 counts must be nonnegative, cumulative and no greater than directed counts.

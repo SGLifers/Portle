@@ -28,6 +28,9 @@ test('manifest rejects incomplete clues, wrong generations and unsafe object key
  validateManifest({...m,connectionCounts:[0,0,1,4,8,12]},m.day,config);
  const display={...m,connectionCounts:[0,0,1,4,8,12],displayConnectionCounts:[0,0,1,3,5,8],connectionDisplay:'one-per-wall-pair'};
  validateManifest(display,m.day,config);
+ validateManifest({...display,connectionAnchors:'dashed-wall-tethers'},m.day,config);
+ assert.throws(()=>validateManifest({...display,connectionAnchors:'checked-travel'},m.day,config));
+ assert.throws(()=>validateManifest({...m,connectionAnchors:'dashed-wall-tethers'},m.day,config));
  for(const bad of [{...display,displayConnectionCounts:[0,0,2,3,5,8]},{...display,displayConnectionCounts:[0,0,1,0,5,8]},{...display,displayConnectionCounts:[0,1]},{...display,connectionCounts:undefined},{...display,connectionDisplay:'all-links'},{...display,connectionDisplay:undefined},{...display,displayConnectionCounts:undefined}])assert.throws(()=>validateManifest(bad,m.day,config));
  const local={...m,framing:'local-perspective',sceneWallCount:500,medianPortalPixels:40};
  validateManifest(local,m.day,config);

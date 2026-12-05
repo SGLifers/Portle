@@ -65,3 +65,19 @@ export function displayConnections(edges,visible){
   }
   return [...pairs.keys()].sort().map(key=>pairs.get(key).edge);
 }
+
+// Visual tethers connect wall centres to the sampled shot endpoints. Keep these
+// separate from checked rays: the wall-to-eye segment is a diagram aid, not a
+// collision-validated shot or player movement. Call after display filtering so
+// hidden walls and suppressed reciprocal rays cannot leak through the tethers.
+export function connectionTethers(edges,nodes){
+  const byId=new Map(nodes.map(n=>[n.id,n])),segments=new Map();
+  for(const edge of edges)for(const [id,point] of [[edge.source,edge.path[0]],[edge.target,edge.path[1]]]){
+    const center=byId.get(id)?.position;
+    if(!center||center.length!==3||center.some(v=>!Number.isFinite(v)))throw Error('Missing connection wall');
+    if(Math.hypot(...sub(center,point))<1e-4)continue;
+    const segment=[center,point],key=JSON.stringify(segment);
+    segments.set(key,segment);
+  }
+  return [...segments.keys()].sort().map(k=>segments.get(k));
+}

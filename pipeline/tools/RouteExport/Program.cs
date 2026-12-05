@@ -28,6 +28,17 @@ if (args[1] == "--descriptors") {
     File.WriteAllText(Path.Combine(args[2],"descriptors.json"),Newtonsoft.Json.JsonConvert.SerializeObject(paths));
     return;
 }
+// Read-only diagnostics for collision/default inheritance. Private output only;
+// never interpret an absent serialized property as a proven engine default.
+if (args[1].StartsWith("--inspect-packages=")) {
+    var paths=Newtonsoft.Json.JsonConvert.DeserializeObject<string[]>(File.ReadAllText(args[1][19..]))!;
+    Directory.CreateDirectory(args[2]);
+    foreach (var path in paths) {
+        var exports=provider.LoadPackage(Resolve(path)).GetExports().ToArray();
+        File.WriteAllText(Path.Combine(args[2],FeatureExporter.Id(path)+".json"),Newtonsoft.Json.JsonConvert.SerializeObject(new {path,exports},Newtonsoft.Json.Formatting.Indented));
+    }
+    return;
+}
 if (args[1].StartsWith("--community-prototypes=")) {
     var paths=Newtonsoft.Json.JsonConvert.DeserializeObject<string[]>(File.ReadAllText(args[1][23..]))!;
     CommunityExporter.Run(provider,paths,args[2],Resolve);return;
