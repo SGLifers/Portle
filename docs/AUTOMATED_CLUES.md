@@ -57,6 +57,17 @@ whole map. Simulation and Community retain the existing whole-map strategy.
 Simulation maps use whole-map views. SG1 has a separate category and namespace,
 so identical map names across the two games remain distinct answers.
 
+`atlas-framed-v6` hides the corner compass (`axes:false`) and keeps local
+perspectives only for the Royale category. Arena, Simulation, Community and all
+SG1 maps use tightly framed whole-map captures. One seeded camera stays fixed
+through all six clues. `wholeMapPadding` sets the border in source pixels
+(default24). The renderer fits actual portal outlines in perspective, then
+computes one PNG crop around every wall, whether revealed or hidden. Each clue
+uses the exact same crop and dimensions; it never zooms to the currently visible
+subset. Ground grid/central axes and route overlays do not enlarge the crop.
+Images may have different aspect ratios between puzzles. Current/frozen/started
+puzzles retain their existing images; future renderer updates sync normally.
+
 `localViews` controls enabled categories, field of view, minimum/maximum selected
 walls and local radius (metres). The planner frames actual wall corners with
 margins, requires at least12 pixels on each selected portal's short side and a

@@ -7,7 +7,7 @@ const root=path.dirname(fileURLToPath(import.meta.url));
 
 export async function render(scene,recipe,seed){
   if(!scene.nodes?.length||!recipe.version)throw Error('Missing render input');
-  const files=new Map([['/','index.html'],['/view.mjs','view.mjs'],['/local-views.mjs','local-views.mjs'],['/geometry.mjs','geometry.mjs'],['/stroke.mjs','stroke.mjs'],['/atlas-batch.js','atlas-batch.js'],['/portal-groups.js','portal-groups.js'],['/three.js','vendor/three.module.js']]);
+  const files=new Map([['/','index.html'],['/view.mjs','view.mjs'],['/framing.mjs','framing.mjs'],['/local-views.mjs','local-views.mjs'],['/geometry.mjs','geometry.mjs'],['/stroke.mjs','stroke.mjs'],['/atlas-batch.js','atlas-batch.js'],['/portal-groups.js','portal-groups.js'],['/three.js','vendor/three.module.js']]);
   const server=http.createServer(async(req,res)=>{
     const file=files.get(req.url);if(!file){res.writeHead(404).end();return;}
     try{res.setHeader('Content-Type',file.endsWith('.html')?'text/html':'text/javascript');res.end(await fs.readFile(path.join(root,file)));}catch{res.writeHead(500).end();}
@@ -28,7 +28,7 @@ export async function render(scene,recipe,seed){
     for(let stage=0;stage<6;stage++){
       const visiblePixels=await page.evaluate(i=>window.renderClue(i),stage);
       if(visiblePixels<(setup.framing==='local-perspective'?2000:10))throw Error('Blank or invisible clue');
-      images.push(Buffer.from(await page.screenshot({type:'png',omitBackground:false})));
+      images.push(Buffer.from(await page.screenshot({type:'png',omitBackground:false,...(setup.crop?{clip:setup.crop}:{})})));
     }
     if(failures.length)throw Error('Browser rendering failed');
     return {images,...setup};

@@ -138,10 +138,15 @@ visible but disabled; completed rounds disable every map menu.
 SG1 includes the installed game's 14 default arena maps and eight default
 Simulation maps. Its map table determines the playable roster; test/blockout maps,
 tutorials and Forge templates are excluded. SG1 portal clues come from the
-installed maps, meshes and transforms. Arena clues use close local perspectives;
-Simulation clues retain whole-map views. SG1 travel lines are withheld until
+installed maps, meshes and transforms. SG1 clues use tightly framed whole-map
+views, with one camera and crop across all six reveals. SG1 travel lines are withheld until
 environment collision is validated. Update/restart the bot to expose the SG1 menu;
 new automatic answers enter newly allocated dates after existing frozen plans.
+
+Royale uses close local perspectives. Arena, Simulation, Community and SG1 use
+the full map with a small border around every portal wall, including hidden
+walls, so zoom and framing stay consistent as clues reveal more. The corner
+compass is hidden; ground axes and the grid remain.
 
 Community contains Forest of Fades, Halls of Torment, Arena of the Dammed,
 Planetary Fortress, Temple of Abaddon, and !Jump Party Sick. "Template of Abaddon"
