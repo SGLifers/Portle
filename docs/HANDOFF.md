@@ -42,9 +42,26 @@ Logs check-hires.log, audit-hires.log, test-dropdown-hires-errors.log. At most4 
 Private pre-release live baseline: .local/pipeline/hires-live-baseline.json
 (14 days, v9). Do not publish its answer/date associations. Prepared actual
 download/playback verifier .local/pipeline/verify-live-hires.py, with disposable
-storage and production health acknowledgements suppressed. Deployment and live
-verification pending. Hosted bot still needs normal source update/restart to
-show dropdown changes; AWS future image updates sync independently.
+storage and production health acknowledgements suppressed.
+
+Source9586687 pushed main. GitHub Actions deployment passed:
+https://github.com/SGLifers/Portle/actions/runs/47480564233
+Release5c80fb00737b6defc7662031 reused57 unchanged source scenes, ready14/14.
+.venv/Scripts/python.exe .local/pipeline/verify-live-hires.py passed14 days/
+84 playable images, auth, saved-round restart and outage retention. All84
+downloaded AND installed/playback images have exactly2x the previous dimensions;
+all lack the floor grid/compass. Every frozen plan, source revision, reveal count
+and directed/display count matches the pre-release baseline. Actual Linux preview
+inspected at .local/pipeline/live-hires-final.png; log verify-live-hires.log.
+Current buffer still has1072 displayed pairs/1701 directed rays. No production
+health ACK, real Discord delivery or host restart was performed.
+
+Prepared .local/portle-source-update.zip with git archive from the release commit:
+105 tracked source entries, no .env, local files, credentials, database or clue
+assets. Source-only archive validated against the current bot code; data contains
+only .gitkeep. Regenerate from final docs commit if needed. Convenient preview:
+.local/pipeline/hires-stadium-preview.png. Hosted bot still needs normal source
+update/restart to show dropdown changes; AWS future image updates sync independently.
 
 ## Marked route gaps and wall tethers — 2026-12-04
 
