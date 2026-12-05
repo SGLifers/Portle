@@ -1,6 +1,6 @@
 import * as THREE from './three.js';
 import {wholeMapCapturePlan} from './framing.mjs';
-import {portalGeometry,guideLayout,portalConnections,visibleConnections,viewPoint} from './geometry.mjs';
+import {portalGeometry,guideLayout,portalConnections,visibleConnections,displayConnections,viewPoint} from './geometry.mjs';
 import {stroke} from './stroke.mjs';
 import {localCapturePlan,localViewEnabled} from './local-views.mjs';
 let renderer,world,camera,plan,objects,guides,gizmo,gizmoCamera,recipe,connections,routeLines;
@@ -63,12 +63,12 @@ window.prepare=(scene,settings,seed)=>{
   gizmo=recipe.axes?orientationGizmo():null;gizmoCamera=new THREE.OrthographicCamera(-1.4,1.4,1.4,-1.4,.1,10);
   const wallCount=plan.wallCount||scene.nodes.length;
   const counts=plan.clues.map(c=>c.walls.length);if(counts.length!==6||counts[5]!==wallCount||counts.some((n,i)=>i&&(plan.framing?n<=counts[i-1]:n<counts[i-1])))throw Error('Incomplete clue coverage');
-  return {counts,wallCount,sceneWallCount:scene.nodes.length,framing:plan.framing||'whole-map',medianPortalPixels:plan.medianPortalPixels,crop:plan.crop,connectionCounts:plan.clues.map(c=>visibleConnections(connections,new Set(c.walls)).length)};
+  return {counts,wallCount,sceneWallCount:scene.nodes.length,framing:plan.framing||'whole-map',medianPortalPixels:plan.medianPortalPixels,crop:plan.crop,connectionCounts:plan.clues.map(c=>visibleConnections(connections,new Set(c.walls)).length),displayConnectionCounts:plan.clues.map(c=>displayConnections(connections,new Set(c.walls)).length),connectionDisplay:'one-per-wall-pair'};
 };
 window.renderClue=stage=>{
   const clue=plan.clues[stage],visible=new Set(clue.walls);
   for(const [id,items] of objects)for(const item of items)item.visible=visible.has(id);
-  const positions=visibleConnections(connections,visible).flatMap(e=>e.path.flatMap(viewPoint));
+  const positions=displayConnections(connections,visible).flatMap(e=>e.path.flatMap(viewPoint));
   routeLines.geometry.dispose();routeLines.geometry=new THREE.BufferGeometry();routeLines.geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   camera.position.fromArray(clue.camera.position);camera.lookAt(new THREE.Vector3().fromArray(clue.camera.target));camera.far=Math.max(5000,clue.camera.distance*4);camera.updateProjectionMatrix();
   // Check portal pixels alone. Guides must not make an invisible clue pass.

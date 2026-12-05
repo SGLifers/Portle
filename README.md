@@ -149,6 +149,11 @@ the full map with a small border around every portal wall, including hidden
 walls, so zoom and framing stay consistent as clues reveal more. The corner
 compass is hidden; ground axes and the grid remain.
 
+Connection lines show inferred placement opportunities, with one checked
+representative per wall pair. The underlying directions remain in the source
+data. A missing line does not rule out travel; the model is incomplete and has
+not been verified against live gameplay.
+
 Community contains Forest of Fades, Halls of Torment, Arena of the Dammed,
 Planetary Fortress, Temple of Abaddon, and !Jump Party Sick. "Template of Abaddon"
 from SpinGate remains an accepted alias for Temple of Abaddon. Five saved

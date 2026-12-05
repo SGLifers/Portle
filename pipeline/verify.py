@@ -40,13 +40,16 @@ def main():
         if len(rows)<14:raise RuntimeError('Fewer than fourteen days installed')
         future=[m for m in metadata['manifests'] if m['day']>store.today().isoformat()]
         if a.strategy and any(m.get('strategyVersion')!=a.strategy for m in future):raise RuntimeError('Unexpected deployed strategy')
-        connection_count=0
+        connection_count=0;directed_connection_count=0
         if a.expect_connections:
             for manifest in future:
                 counts=manifest.get('connectionCounts')
                 if not isinstance(counts,list) or len(counts)!=6 or any(not isinstance(n,int) or n<0 or (i and n<counts[i-1]) for i,n in enumerate(counts)):raise RuntimeError('Invalid deployed route coverage')
-                connection_count+=counts[-1]
-            if connection_count==0:raise RuntimeError('No travel connections in the deployed buffer')
+                shown=manifest.get('displayConnectionCounts',counts)
+                if 'displayConnectionCounts' in manifest and manifest.get('connectionDisplay')!='one-per-wall-pair':raise RuntimeError('Unexpected connection display policy')
+                if not isinstance(shown,list) or len(shown)!=6 or any(not isinstance(n,int) or n<0 or n>counts[i] or (i and n<shown[i-1]) for i,n in enumerate(shown)):raise RuntimeError('Invalid displayed route coverage')
+                connection_count+=shown[-1];directed_connection_count+=counts[-1]
+            if connection_count==0:raise RuntimeError('No displayed placement connections in the deployed buffer')
         for row in rows:
             store.clock=lambda day=row['day']:datetime.fromisoformat(day+'T12:00:00+00:00')
             state=store.start('pipeline-validation');payload=json.loads(row['payload'])
@@ -66,7 +69,7 @@ def main():
         else:raise RuntimeError('Outage was not simulated')
         if not restart.image(restart.start('pipeline-validation')):raise RuntimeError('Outage lost installed clues')
         if clues.published():raise RuntimeError('Import altered the published manual library')
-        print(json.dumps({'authentication':'passed','installedDays':len(rows),'playableImages':len(rows)*6,'renderedConnections':connection_count if a.expect_connections else None,'restart':'passed','outageRetention':'passed','productionHealthAcknowledged':False}))
+        print(json.dumps({'authentication':'passed','installedDays':len(rows),'playableImages':len(rows)*6,'renderedConnections':connection_count if a.expect_connections else None,'inferredDirectedConnections':directed_connection_count if a.expect_connections else None,'restart':'passed','outageRetention':'passed','productionHealthAcknowledged':False}))
 
 
 if __name__=='__main__':main()

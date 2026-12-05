@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {portalGeometry,viewPoint,guideLayout,portalConnections,visibleConnections} from '../renderer/geometry.mjs';
+import {portalGeometry,viewPoint,guideLayout,portalConnections,visibleConnections,displayConnections} from '../renderer/geometry.mjs';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 
@@ -41,6 +41,29 @@ test('connections reveal neither endpoint until both portals are visible',()=>{
   assert.deepEqual(visibleConnections(edges,new Set(['A','B'])),[edges[0]]);
   assert.equal(visibleConnections(edges,new Set(['A','B','C'])).length,2);
   assert.deepEqual(visibleConnections(edges,new Set()),[]);
+});
+
+test('display collapses directions and face variants using an existing checked ray',()=>{
+  const edges=[
+    {source:'B',target:'A',path:[[9,0,0],[0,0,0]]},
+    {source:'A',target:'B',path:[[1,0,0],[10,0,0]]},
+    {source:'A',target:'B',path:[[-1,0,0],[10,0,0]]},
+    {source:'C',target:'B',path:[[20,1,0],[10,0,0]]},
+  ],before=structuredClone(edges),visible=new Set(['A','B','C']);
+  const shown=displayConnections(edges,visible);
+  assert.equal(shown.length,2);assert.ok(shown.every(e=>edges.includes(e)));
+  assert.equal(new Set(shown.map(e=>JSON.stringify([e.source,e.target].sort()))).size,2);
+  assert.ok(shown.some(e=>e.source==='C'&&e.target==='B'),'One-way direction was altered');
+  assert.deepEqual(displayConnections([...edges].reverse(),visible),shown);
+  assert.deepEqual(edges,before,'Underlying directed graph was changed');
+});
+
+test('display never invents links or exposes hidden partners, and stays stable between reveals',()=>{
+  const edges=[{source:'B',target:'A',path:[[9,0,0],[0,0,0]]},{source:'A',target:'B',path:[[1,0,0],[10,0,0]]},{source:'B',target:'C',path:[[11,0,0],[20,0,0]]}];
+  assert.deepEqual(displayConnections(edges,new Set(['A','isolated'])),[]);
+  const first=displayConnections(edges,new Set(['A','B','isolated'])),later=displayConnections(edges,new Set(['A','B','C','isolated']));
+  assert.equal(first.length,1);assert.equal(later.length,2);assert.ok(later.includes(first[0]));
+  assert.ok(later.every(e=>e.source!=='isolated'&&e.target!=='isolated'));
 });
 
 test('route rendering rejects absent provenance, unknown endpoints, and invalid paths',()=>{

@@ -52,3 +52,16 @@ export function portalConnections(scene,required=false){
 
 // An edge never reveals the position of a portal absent from this clue.
 export const visibleConnections=(edges,visible)=>edges.filter(e=>visible.has(e.source)&&visible.has(e.target));
+
+// Keep one existing checked ray per unordered wall pair. Do not manufacture a
+// center-to-center segment: that segment was never collision checked. Stable
+// ordering keeps the representative unchanged as additional walls are revealed.
+export function displayConnections(edges,visible){
+  const pairs=new Map();
+  for(const edge of visibleConnections(edges,visible)){
+    const key=JSON.stringify([edge.source,edge.target].sort());
+    const rank=JSON.stringify([edge.source,edge.target,edge.path]);
+    if(!pairs.has(key)||rank<pairs.get(key).rank)pairs.set(key,{rank,edge});
+  }
+  return [...pairs.keys()].sort().map(key=>pairs.get(key).edge);
+}

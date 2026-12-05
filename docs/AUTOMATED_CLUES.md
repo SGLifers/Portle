@@ -92,8 +92,11 @@ unsolved board. Started puzzles and today's frozen cloud set retain their images
 Portal visibility checks run before guides or route overlays are drawn, so they
 cannot conceal a blank clue. Lavender lines display Atlas's directed aim/placement
 opportunities: one sampled eye position near each supported wall face aiming at
-another wall's centre. Opposite directions and face variants are currently drawn
-as separate traces, without arrows. These are an incomplete inference model;
+another wall's centre. Stored directions and face variants remain separate in
+the source data. `atlas-framed-v8` displays one existing checked ray for each
+unordered wall pair, selected deterministically and unchanged as more walls are
+revealed. It never invents a centre-to-centre segment or reverse direction.
+These are an incomplete inference model;
 they do not establish actual linked portal pairs or complete gameplay travel.
 Candidate rays are checked against asset collision proxies,
 terrain, streaming coverage and blocking brushes; they are not measurements of
@@ -105,6 +108,11 @@ or the entire category's collision validation may be withheld. Static proxy
 checks have not been validated against a live game. Rendering checks and counts
 confirm consistency with this model, not completeness or gameplay correctness.
 `routes.enabled`, `routes.color`, and `routes.opacity` control the overlay.
+Private manifests retain directed `connectionCounts` and separately report
+`displayConnectionCounts` with `connectionDisplay:one-per-wall-pair`. Displayed
+counts must be nonnegative, cumulative and no greater than directed counts.
+The live verifier reports both displayed and underlying directed totals. Older
+manifests without display metadata remain compatible.
 Community maps currently carry an explicit `withheld-incomplete-collision`
 status with zero connections: their saved Lab construction/collision behavior
 has not been verified. This exception requires Community save provenance and an

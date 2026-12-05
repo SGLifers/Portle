@@ -1,5 +1,45 @@
 # Portle handoff — 2026-11-03
 
+## One displayed connection per wall pair — 2026-12-04
+
+After the route audit user asked "Whats next?" Proceeded with the recommended
+display cleanup as the first concrete step; no gameplay topology or inferred
+links added. atlas-framed-v8 adds displayConnections: filter to revealed endpoints,
+group unordered wall IDs using unambiguous tuple keys, choose one original
+checked ray deterministically, and sort output consistently. Reciprocal directions
+and face variants remain intact in source scenes; cached full Atlas graphs also
+retain side details. No invented wall-centre connectors, reversed one-way rays,
+camera changes, portal changes or new routes. Representative stays stable across
+reveals. All57 source scenes are unchanged and can be reused in deployment.
+
+Raw connectionCounts still count inferred directed rays. New private
+displayConnectionCounts and connectionDisplay=one-per-wall-pair describe actual
+drawn lines. Manifest checks enforce six cumulative nonnegative displayed counts
+bounded by the directed counts; old manifests remain compatible. Live verifier
+now reports displayed and underlying totals separately instead of calling all
+directed rays rendered lines. README/operator docs explain the inference limits.
+
+Validation:23 Node tests passed (representative is an original ray, graph/one-way
+direction unchanged, order independent, hidden endpoints excluded, no invented
+links, stable reveals, invalid count policies rejected). Full input audit:
+15832 directed rays collapse to9912 displayed pairs across30 official maps;
+connected-wall sets and320 isolated walls unchanged. Stadium155 becomes101.
+All57 real maps rendered342 distinct nonblank PNGs, with per-stage raw and pair
+counts independently compared against source edges and reveal sets. Crops stay
+constant. Stadium preview inspected. Private log/captures:
+.local/pipeline/check-route-display.log and route-display-review/review.json.
+
+Prepared a private correctness backlog, .local/pipeline/route-gap-backlog.json:
+320 walls across30 maps with no incident portal-aim rays. None fall below the
+current target-size threshold;12 are launch walls,16 horizontal,3 have inferred
+movement edges despite no aim edges. Begin with Stadium's7 (none have movement
+edges). Next checks: resolve actual portal-shot collision responses/inherited
+defaults, sample more source/target placements with aperture clearance, account
+for launch behavior, and compare player-observed examples before adding links.
+These remain unverified, not proven unreachable. SG1/Community routes remain
+withheld. No game launch, other workers or production player data touched.
+Source publication and automatic renderer deployment pending at this milestone.
+
 ## Route correctness audit — 2026-12-04
 
 User questioned missing lines and multiple traces between the same walls.

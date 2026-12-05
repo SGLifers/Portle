@@ -23,6 +23,9 @@ export function validateManifest(m,day,config){
   if(m.sceneWallCount!==undefined&&(!Number.isInteger(m.sceneWallCount)||m.sceneWallCount<m.wallCount))throw Error('Invalid scene coverage');
   if(m.framing==='local-perspective'&&(!Number.isInteger(m.sceneWallCount)||m.wallCount>=m.sceneWallCount*.8||!Number.isFinite(m.medianPortalPixels)||m.medianPortalPixels<24))throw Error('Invalid local perspective coverage');
   if(m.connectionCounts!==undefined&&(!Array.isArray(m.connectionCounts)||m.connectionCounts.length!==6||m.connectionCounts.some((n,i)=>!Number.isInteger(n)||n<0||(i&&n<m.connectionCounts[i-1]))))throw Error('Invalid connection counts');
+  if(m.connectionDisplay!==undefined||m.displayConnectionCounts!==undefined){
+    if(m.connectionDisplay!=='one-per-wall-pair'||!Array.isArray(m.connectionCounts)||!Array.isArray(m.displayConnectionCounts)||m.displayConnectionCounts.length!==6||m.displayConnectionCounts.some((n,i)=>!Number.isInteger(n)||n<0||n>m.connectionCounts[i]||(i&&n<m.displayConnectionCounts[i-1])))throw Error('Invalid displayed connection counts');
+  }
   if(m.connectionValidation==='withheld-incomplete-collision'&&(!Array.isArray(m.connectionCounts)||m.connectionCounts.some(n=>n!==0)))throw Error('Unverified connection coverage');
   return m;
 }
