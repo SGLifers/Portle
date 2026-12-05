@@ -60,8 +60,19 @@ SG1 scheduled import/restart/privacy and frozen images. All22 real maps produced
 Stadium preview visually inspected. Logs: .local/pipeline/sg1/tests-final.log,
 check-render.log, review/review.json, build-final.log. Manual AWS deployment
 succeeded with all57 verified sources and14/14 ready days, release
-c501937b11b8f2600dbdfc4a; log deploy.log in the same directory. Source publication
-and final live verification pending at this milestone.
+c501937b11b8f2600dbdfc4a; log deploy.log in the same directory. Sourceb901d72
+published to main. Automatic deployment succeeded:
+https://github.com/SGLifers/Portle/actions/runs/47459587067
+Release40f12cf33ad1424072c834f1 reused57 sources and rendered14/14 future days.
+Read back and checksum-verified all22 SG1 scenes/1514 surfaces against the tested
+local inputs and active configuration. Original plans still contain existing
+maps; no SG1 day was fabricated or rescheduled for testing. Full live import
+verification passed authentication,14 days/84 playable images,1019 existing
+rendered connections, restart and outage retention. Dead letters empty.
+Logs: verify-sources.log and verify-live.log in .local/pipeline/sg1. Production
+health acknowledgement was suppressed. Hosted bot still needs source/default
+catalogue update and restart for the SG1 menu; no live Discord connection was
+made. Existing host activation/timezone/alert recipient status remains below.
 
 ## Local Arena/Royale perspectives — 2026-12-04
 
