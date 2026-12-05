@@ -1,7 +1,7 @@
 import * as THREE from './three.js';
-import {wholeMapCapturePlan} from './framing.mjs';
+import {wholeMapCapturePlan,captureDimensions} from './framing.mjs';
 import {portalGeometry,guideLayout,portalConnections,visibleConnections,displayConnections,connectionTethers,viewPoint} from './geometry.mjs';
-import {stroke} from './stroke.mjs';
+import {stroke,segmentStrokes,segmentGeometry} from './stroke.mjs';
 import {localCapturePlan,localViewEnabled} from './local-views.mjs';
 let renderer,world,camera,plan,objects,guides,gizmo,gizmoCamera,recipe,connections,routeLines,routeTethers,routeNodes;
 
@@ -21,7 +21,7 @@ function orientationGizmo(){
 
 function groundGuides(bounds){
   const group=new THREE.Group(),layout=guideLayout(bounds.min.toArray(),bounds.max.toArray());
-  for(const [density,color,opacity] of [[5,recipe.grid.minor,.12],[1,recipe.grid.major,.3]]){
+  if(recipe.grid.lines!==false)for(const [density,color,opacity] of [[5,recipe.grid.minor,.12],[1,recipe.grid.major,.3]]){
     const grid=new THREE.GridHelper(layout.size,layout.divisions*density,color,color);
     grid.material.transparent=true;grid.material.opacity=opacity;grid.material.depthWrite=false;group.add(grid);
   }
@@ -38,8 +38,8 @@ function groundGuides(bounds){
 
 window.prepare=(scene,settings,seed)=>{
   recipe=settings;
-  if(!Number.isInteger(recipe.width)||!Number.isInteger(recipe.height)||recipe.width<640||recipe.width>1920||recipe.height<400||recipe.height>1080)throw Error('Unsupported dimensions');
-  renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(recipe.width,recipe.height);renderer.setClearColor(recipe.background||'#0d141d');document.body.replaceChildren(renderer.domElement);
+  const capture=captureDimensions(recipe);
+  renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(capture.scale);renderer.setSize(recipe.width,recipe.height);renderer.setClearColor(recipe.background||'#0d141d');document.body.replaceChildren(renderer.domElement);
   world=new THREE.Scene();camera=new THREE.PerspectiveCamera(recipe.fov||47,recipe.width/recipe.height,.1,100000);camera.up.set(0,1,0);objects=new Map();const bounds=new THREE.Box3();
   for(const node of scene.nodes){
     const data=portalGeometry(node),geometry=new THREE.BufferGeometry();
@@ -58,23 +58,23 @@ window.prepare=(scene,settings,seed)=>{
   for(const node of scene.nodes)if(selected.has(node.id))for(const point of portalGeometry(node).outline)guideBounds.expandByPoint(new THREE.Vector3(...point));
   if(recipe.grid?.enabled){guides=groundGuides(guideBounds);world.add(guides);}else guides=null;
   connections=recipe.routes?.enabled?portalConnections(scene,true):[];
-  routeLines=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:recipe.routes?.color||'#cbb0ff',transparent:true,opacity:recipe.routes?.opacity??.3,depthTest:false,depthWrite:false}));
-  routeLines.renderOrder=3;world.add(routeLines);
+  const routeColor=recipe.routes?.color||'#cbb0ff',routeWidth=recipe.routes?.width??1,routeStyle={opacity:recipe.routes?.opacity??.3};
+  if(!Number.isFinite(routeWidth)||routeWidth<=0||routeWidth>4)throw Error('Unsupported route width');
+  routeLines=segmentStrokes(routeColor,routeWidth,[recipe.width,recipe.height],3,routeStyle);world.add(routeLines);
   routeNodes=scene.nodes;
-  routeTethers=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:recipe.routes?.color||'#cbb0ff',transparent:true,opacity:recipe.routes?.opacity??.3,depthTest:false,depthWrite:false,dashSize:.18,gapSize:.12}));
-  routeTethers.renderOrder=3;world.add(routeTethers);
+  routeTethers=segmentStrokes(routeColor,routeWidth,[recipe.width,recipe.height],3,{...routeStyle,dashSize:.18,gapSize:.12});world.add(routeTethers);
   gizmo=recipe.axes?orientationGizmo():null;gizmoCamera=new THREE.OrthographicCamera(-1.4,1.4,1.4,-1.4,.1,10);
   const wallCount=plan.wallCount||scene.nodes.length;
   const counts=plan.clues.map(c=>c.walls.length);if(counts.length!==6||counts[5]!==wallCount||counts.some((n,i)=>i&&(plan.framing?n<=counts[i-1]:n<counts[i-1])))throw Error('Incomplete clue coverage');
-  return {counts,wallCount,sceneWallCount:scene.nodes.length,framing:plan.framing||'whole-map',medianPortalPixels:plan.medianPortalPixels,crop:plan.crop,connectionCounts:plan.clues.map(c=>visibleConnections(connections,new Set(c.walls)).length),displayConnectionCounts:plan.clues.map(c=>displayConnections(connections,new Set(c.walls)).length),connectionDisplay:'one-per-wall-pair',...(recipe.routes?.tethers?{connectionAnchors:'dashed-wall-tethers'}:{})};
+  return {counts,wallCount,sceneWallCount:scene.nodes.length,framing:plan.framing||'whole-map',medianPortalPixels:plan.medianPortalPixels,crop:plan.crop,captureScale:capture.scale,floorGrid:!!recipe.grid?.enabled&&recipe.grid.lines!==false,connectionCounts:plan.clues.map(c=>visibleConnections(connections,new Set(c.walls)).length),displayConnectionCounts:plan.clues.map(c=>displayConnections(connections,new Set(c.walls)).length),connectionDisplay:'one-per-wall-pair',...(recipe.routes?.tethers?{connectionAnchors:'dashed-wall-tethers'}:{})};
 };
 window.renderClue=stage=>{
   const clue=plan.clues[stage],visible=new Set(clue.walls);
   for(const [id,items] of objects)for(const item of items)item.visible=visible.has(id);
-  const shown=displayConnections(connections,visible),positions=shown.flatMap(e=>e.path.flatMap(viewPoint));
-  routeLines.geometry.dispose();routeLines.geometry=new THREE.BufferGeometry();routeLines.geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  const shown=displayConnections(connections,visible);
+  routeLines.geometry.dispose();routeLines.geometry=segmentGeometry(shown.map(e=>e.path.map(viewPoint)));
   const anchors=recipe.routes?.tethers?connectionTethers(shown,routeNodes):[];
-  routeTethers.geometry.dispose();routeTethers.geometry=new THREE.BufferGeometry();routeTethers.geometry.setAttribute('position',new THREE.Float32BufferAttribute(anchors.flatMap(s=>s.flatMap(viewPoint)),3));routeTethers.computeLineDistances();
+  routeTethers.geometry.dispose();routeTethers.geometry=segmentGeometry(anchors.map(s=>s.map(viewPoint)));
   camera.position.fromArray(clue.camera.position);camera.lookAt(new THREE.Vector3().fromArray(clue.camera.target));camera.far=Math.max(5000,clue.camera.distance*4);camera.updateProjectionMatrix();
   // Check portal pixels alone. Guides must not make an invisible clue pass.
   if(guides)guides.visible=false;

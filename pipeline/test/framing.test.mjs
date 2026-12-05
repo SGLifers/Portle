@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from '../renderer/vendor/three.module.js';
-import {captureCrop,fitCaptureFrame,wholeMapCapturePlan} from '../renderer/framing.mjs';
+import {captureCrop,fitCaptureFrame,wholeMapCapturePlan,captureDimensions} from '../renderer/framing.mjs';
 import {portalGeometry} from '../renderer/geometry.mjs';
 import {localViewEnabled} from '../renderer/local-views.mjs';
 
@@ -52,10 +52,20 @@ test('framing rejects invalid points, camera directions and buffers',()=>{
   assert.throws(()=>captureCrop([[1000,1000,1000]],pose,1280,800,47,24));
 });
 
-test('active capture recipe hides the compass and preserves local perspectives only for Royale',()=>{
+test('2x output preserves the exact logical camera, crop and reveals',()=>{
+  const scene={mapId:'MAP_Test',nodes:Array.from({length:36},(_,i)=>({id:String(i),position:[i*3,(i%7)*4,(i%5)*2],normal:[1,0,0],right:[0,1,0],up:[0,0,1],width:3,height:5,shape:'rectangle'}))};
+  const recipe={width:1280,height:800,fov:47,capturePadding:24,minimum:4};
+  assert.deepEqual(captureDimensions(recipe),{width:1280,height:800,scale:1,outputWidth:1280,outputHeight:800});
+  assert.deepEqual(captureDimensions({...recipe,captureScale:2}),{width:1280,height:800,scale:2,outputWidth:2560,outputHeight:1600});
+  assert.deepEqual(wholeMapCapturePlan(scene,recipe,'quality'),wholeMapCapturePlan(scene,{...recipe,captureScale:2},'quality'));
+  for(const bad of [{captureScale:0},{captureScale:1.5},{captureScale:4},{width:2560},{height:1600}])assert.throws(()=>captureDimensions({...recipe,...bad}));
+});
+
+test('active capture recipe doubles output, removes the floor grid and preserves axes and Royale views',()=>{
   const recipe=JSON.parse(fs.readFileSync(new URL('../recipe.json',import.meta.url)));
   assert.equal(recipe.axes,false);assert.equal(recipe.capturePadding,24);
-  assert.equal(recipe.grid.enabled,true);assert.equal(recipe.grid.axisWidth,3.5);
+  assert.equal(recipe.captureScale,2);assert.equal(recipe.grid.lines,false);
+  assert.equal(recipe.grid.enabled,true);assert.equal(recipe.grid.axisWidth,3.5);assert.equal(recipe.routes.width,1);
   assert.equal(localViewEnabled('MAP_Outskirts',recipe.localViews),true);
   for(const map of ['MAP_Stadium','MAP_Simulation_Hectic','MAP_Community_test','MAP_SG1_Stadium','MAP_SG1_Simulation_Alpha'])assert.equal(localViewEnabled(map,recipe.localViews),false);
 });

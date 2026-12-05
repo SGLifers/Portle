@@ -27,6 +27,8 @@ export function validateManifest(m,day,config){
     if(m.connectionDisplay!=='one-per-wall-pair'||!Array.isArray(m.connectionCounts)||!Array.isArray(m.displayConnectionCounts)||m.displayConnectionCounts.length!==6||m.displayConnectionCounts.some((n,i)=>!Number.isInteger(n)||n<0||n>m.connectionCounts[i]||(i&&n<m.displayConnectionCounts[i-1])))throw Error('Invalid displayed connection counts');
   }
   if(m.connectionAnchors!==undefined&&(m.connectionAnchors!=='dashed-wall-tethers'||m.connectionDisplay!=='one-per-wall-pair'))throw Error('Invalid connection anchors');
+  if(m.captureScale!==undefined&&![1,2].includes(m.captureScale))throw Error('Invalid capture scale');
+  if(m.floorGrid!==undefined&&typeof m.floorGrid!=='boolean')throw Error('Invalid floor grid policy');
   if(m.connectionValidation==='withheld-incomplete-collision'&&(!Array.isArray(m.connectionCounts)||m.connectionCounts.some(n=>n!==0)))throw Error('Unverified connection coverage');
   return m;
 }

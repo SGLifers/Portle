@@ -81,3 +81,18 @@ export function connectionTethers(edges,nodes){
   }
   return [...segments.keys()].sort().map(k=>segments.get(k));
 }
+
+// Expand each original segment into a screen-width quad, keeping the endpoints
+// intact. Native WebGL lines stay one physical pixel wide even at 2x capture.
+export function strokeGeometry(segments){
+  const data={positions:[],starts:[],ends:[],sides:[],alongs:[],indices:[]};
+  for(const segment of segments){
+    if(!Array.isArray(segment)||segment.length!==2||segment.some(p=>!Array.isArray(p)||p.length!==3||p.some(v=>!Number.isFinite(v))))throw Error('Invalid stroke segment');
+    const [start,end]=segment,base=data.positions.length/3;
+    data.positions.push(...start,...start,...end,...end);
+    for(let i=0;i<4;i++){data.starts.push(...start);data.ends.push(...end);}
+    data.sides.push(-1,1,-1,1);data.alongs.push(0,0,1,1);
+    data.indices.push(base,base+2,base+1,base+2,base+3,base+1);
+  }
+  return data;
+}

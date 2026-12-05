@@ -23,9 +23,11 @@ def cube_mesh():
 
 class SG1Tests(unittest.TestCase):
     def test_roster_distinguishes_shared_names_and_only_contains_playable_maps(self):
-        catalog=Catalog.names();maps=[m for m in catalog.maps if map_category(m)=='SG1']
+        catalog=Catalog.names();maps=[m for m in catalog.maps if map_category(m).startswith('SG1 ')]
         self.assertEqual(len(maps),22);self.assertEqual(len(catalog.maps),58)
         self.assertEqual(sum('Simulation ' in m['name'] for m in maps),8)
+        self.assertEqual(sum(map_category(m)=='SG1 Arena' for m in maps),14)
+        self.assertEqual(sum(map_category(m)=='SG1 Simulation' for m in maps),8)
         self.assertEqual(catalog.resolve('Stadium')['id'],'MAP_Stadium')
         self.assertEqual(catalog.resolve('SG1 Stadium')['id'],'MAP_SG1_Stadium')
         self.assertEqual(catalog.resolve('Splitgate 1 Stadium')['name'],'Stadium (SG1)')

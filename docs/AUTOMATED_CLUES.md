@@ -74,6 +74,24 @@ revealed, and keeps the existing camera position/target. Distant walls outside
 the selected area do not enlarge a local clue. `capturePadding` (default24)
 controls the border for all categories; it replaces v6's `wholeMapPadding`.
 
+`atlas-framed-v10` sets `captureScale:2`: planning stays at1280x800 logical pixels
+and rendering/screenshot output is2560x1600 before the existing crop. Physical
+PNG width/height are exactly twice the previous dimensions for the same plan.
+This preserves camera selection, six-stage reveal order, local-area coverage and
+the24-logical-pixel border (48 output pixels). Scales1 and2 are supported;
+absent captureScale defaults to1 for older recipes. Portal-only visibility
+thresholds scale by the pixel count so resolution cannot conceal a blank clue.
+
+The fine grey floor grid is consistently omitted (`grid.lines:false`) because
+its perspective density and horizon compression differed between maps. The
+bold3.5-logical-pixel red/green axes remain (`grid.enabled:true`), as do their
+dark borders. Turning grid.enabled off hides both axes and floor lines. Native
+WebGL one-pixel route strokes are replaced with batched screen-width quads;
+solid rays and dashed tethers retain their original endpoints and opacity while
+scaling with resolution. `routes.width` is a logical-pixel width, default1.
+Private manifests report `captureScale` and `floorGrid`; no topology or source
+assets change, and started/frozen sets remain intact.
+
 `localViews` controls enabled categories, field of view, minimum/maximum selected
 walls and local radius (metres). The planner frames actual wall corners with
 margins, requires at least12 pixels on each selected portal's short side and a

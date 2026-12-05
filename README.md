@@ -123,13 +123,14 @@ the existing SQLite database. New configurations begin with the next scheduled
 post. See [scheduled announcements](docs/ANNOUNCEMENTS.md) for scoring, ties,
 closed-period map reveals, catch-up and delivery recovery behavior.
 
-The board has four alphabetical map dropdowns: **Arena** (18 maps),
-**Simulation** (6 maps), **Royale** (6 maps), and **Community** (6 maps), in daily and practice. Selecting a
+The SG 2 board has four alphabetical map dropdowns: **SG 2 — Arena** (18 maps),
+**SG 2 — Simulation** (6 maps), **SG 2 — Royale** (6 maps), and **SG 2 — Community** (6 maps), in daily and practice. Selecting a
 map immediately submits that guess. Already-guessed maps are removed from the
 dropdown. This follows the current round's saved history and resets for new practice rounds. All other
 accepted names remain available, including maps without published clues.
-All four categories are visible together. **SG1 maps** opens a separate dropdown
-with 22 Splitgate 1 maps; **SG2 / Community maps** returns to the original menus.
+All four SG 2 categories are visible together. **SG 1 maps** opens two dropdowns:
+**SG 1 — Arena** (14 maps) and **SG 1 — Simulation** (8 maps).
+**SG 2 maps** returns to the original menus.
 Switching groups is free and keeps the current clue, guesses and round. This fits
 Discord's five-row limit without hiding SG1 behind a generic Next button. Royale contains
 Drought, Fracture, Glacier, Inferno, Outskirts and Sanctum. Empty categories remain
@@ -147,7 +148,9 @@ Royale uses close local perspectives, cropped with the same small border around
 all walls selected for that viewpoint, including unrevealed walls. Arena, Simulation, Community and SG1 use
 the full map with a small border around every portal wall, including hidden
 walls, so zoom and framing stay consistent as clues reveal more. The corner
-compass is hidden; ground axes and the grid remain.
+compass and fine grey floor grid are hidden; the bold red/green axes remain.
+Captures render at 2x resolution (2560x1600 before cropping), preserving the same
+camera, framing and reveal order. Route and axis strokes scale with resolution.
 
 Connection lines show inferred placement opportunities, with one checked
 representative per wall pair. The underlying directions remain in the source

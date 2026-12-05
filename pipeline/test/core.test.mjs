@@ -25,6 +25,8 @@ test('progression has exact coverage and configurable strategy minimum',()=>{
 test('manifest rejects incomplete clues, wrong generations and unsafe object keys',()=>{
  const m={version:1,day:'2026-12-05',generation:'v1',timezone:config.timezone,mapId:'A',images:Array.from({length:6},(_,i)=>({sha256:(''+i).repeat(64),key:'images/'+(''+i).repeat(64)+'.png',bytes:1000})),counts:[4,8,12,16,20,24],wallCount:24};
  validateManifest(m,m.day,config);
+ validateManifest({...m,captureScale:2,floorGrid:false},m.day,config);
+ for(const extra of [{captureScale:0},{captureScale:1.5},{captureScale:4},{floorGrid:'false'}])assert.throws(()=>validateManifest({...m,...extra},m.day,config));
  validateManifest({...m,connectionCounts:[0,0,1,4,8,12]},m.day,config);
  const display={...m,connectionCounts:[0,0,1,4,8,12],displayConnectionCounts:[0,0,1,3,5,8],connectionDisplay:'one-per-wall-pair'};
  validateManifest(display,m.day,config);

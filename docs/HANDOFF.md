@@ -1,5 +1,51 @@
 # Portle handoff — 2026-11-03
 
+## Game-labelled dropdowns and 2x captures without floor grid — 2026-12-04
+
+User authorized separate SG1 Arena/Simulation menus, explicit SG1/SG2 labels,
+higher-resolution captures and a consistent floor grid or its removal. Kept the
+existing free game switch to fit Discord's five rows. Default view has SG 2 —
+Arena/Simulation/Royale/Community (18/6/6/6 maps); SG 1 maps opens SG 1 — Arena
+and SG 1 — Simulation (14/8 maps), SG 2 maps returns. map_category now classifies
+SG1 menu categories by namespace; catalog category=SG1, map IDs, names/aliases
+and saved puzzles/progress stay unchanged. Both menus remove prior guesses and
+disable on completion. Private recipient checks, current clue, ownership and
+free switching survive callbacks. No live Discord connection or host operation.
+
+atlas-framed-v10 adds captureScale:2 with unchanged1280x800 logical planning:
+2560x1600 physical canvas before crop, exactly twice each prior PNG dimension.
+Renderer pixel ratio and Puppeteer screenshot device scale match; all camera,
+crop, selection and quality calculations remain logical. Blank-clue thresholds
+scale with pixel count. Supported captureScale1/2 is bounded and old recipes
+default1. Physical output remains below existing image dimension/byte limits.
+
+Removed the fine grey floor grid using grid.lines:false; perspective compression
+and map-dependent spacing made it inconsistent. grid.enabled:true retains bold
+red/green axes and borders. Routes/tethers now use batched shader quads, one
+logical-pixel width scaled to the output resolution; native one-pixel WebGL
+lines would become too faint when the 2x PNG is displayed at its prior size.
+Endpoints/topology, original checked representatives, opacity and separate
+dashed tethers remain unchanged. New optional private captureScale/floorGrid
+manifest fields are validated. Source scenes/assets are unchanged.
+
+Validation: .venv/Scripts/python.exe -m unittest discover -s tests -q passed198
+tests (3 skipped);49 Discord tests include both SG1 menus, all58 names exactly
+once, game-labelled placeholders, empty/completed menus, private/free switches,
+guess/skip/review persistence and five-row compatibility. npm test --prefix
+pipeline passed26 tests. .local/pipeline/check-hires.mjs rendered all57 maps/
+342 distinct nonblank PNGs; .local/pipeline/audit-hires.py independently compared
+every image against v9: dimensions exactly2x, reveal/raw/pair counts unchanged,
+fine grey grid and compass absent on all342. Largest PNG524802 bytes. Stadium
+and Outskirts previews inspected; outputs .local/pipeline/hires-review/review.json.
+Logs check-hires.log, audit-hires.log, test-dropdown-hires-errors.log. At most4 CPUs.
+
+Private pre-release live baseline: .local/pipeline/hires-live-baseline.json
+(14 days, v9). Do not publish its answer/date associations. Prepared actual
+download/playback verifier .local/pipeline/verify-live-hires.py, with disposable
+storage and production health acknowledgements suppressed. Deployment and live
+verification pending. Hosted bot still needs normal source update/restart to
+show dropdown changes; AWS future image updates sync independently.
+
 ## Marked route gaps and wall tethers — 2026-12-04
 
 User said Proceed and attached two marked locations: missing connection near

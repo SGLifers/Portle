@@ -57,7 +57,7 @@ def round_embed(state,projection,clue_index=None):
     mode='Daily · '+data['day'] if data['mode']=='daily' else 'Practice'
     manual=data['clueSource']=='manual'
     description=f"{mode} · <@{state['user_id']}>\nClue **{data['turn']}/6** · "+(f"Screenshot **{clue_index or revealed_stage(state)}** of **{revealed_stage(state)}** revealed." if manual else f"**{data['portalCount']}** portals revealed.")
-    if active:description+='\nChoose a map from Arena, Simulation, Royale or Community, or open SG1 maps to guess a Splitgate 1 map. Each miss/skip uses one guess.'
+    if active:description+='\nChoose a map from the SG 2 dropdowns, or open SG 1 maps for Arena and Simulation. Each miss/skip uses one guess.'
     else:description+='\n**'+data['answer']+'**\n```\n'+data['share']+'\n```'
     embed=discord.Embed(title=title,description=description,color=0x78E8D1 if data['status']!='lost' else 0xE8B777)
     if data['attempts']:
@@ -216,13 +216,16 @@ class PlayPortleView(discord.ui.View):
         await report_error(interaction,'Could not open your puzzle. Your progress is saved; try Play Portle again or /portle play.')
 
 
-MAP_CATEGORIES=('Arena','Simulation','Royale','Community','SG1')
+MAP_GROUP_CATEGORIES={'current':('Arena','Simulation','Royale','Community'),'SG1':('SG1 Arena','SG1 Simulation')}
+MAP_CATEGORIES=tuple(category for categories in MAP_GROUP_CATEGORIES.values() for category in categories)
+MAP_CATEGORY_LABELS={category:('SG 1 — '+category[4:] if category.startswith('SG1 ') else 'SG 2 — '+category) for category in MAP_CATEGORIES}
 ROYALE_MAP_IDS=frozenset({'MAP_Erosion','MAP_Fracture','MAP_Glacier','MAP_Inferno','MAP_Outskirts','MAP_Sanctum'})
 
 
 def map_category(item):
     # This selects a menu; existing frozen puzzle snapshots stay authoritative.
-    if item.get('category')=='SG1' or item['id'].startswith('MAP_SG1_'):return 'SG1'
+    if item.get('category')=='SG1' or item['id'].startswith('MAP_SG1_'):
+        return 'SG1 Simulation' if item['id'].startswith('MAP_SG1_Simulation_') else 'SG1 Arena'
     if item.get('category')=='Community' or item['id'].startswith('MAP_Community_'):return 'Community'
     if item['id'].startswith('MAP_Simulation_'):return 'Simulation'
     return 'Royale' if item['id'] in ROYALE_MAP_IDS else 'Arena'
@@ -230,8 +233,9 @@ def map_category(item):
 
 class MapGuessSelect(discord.ui.Select):
     def __init__(self,board,names,finished,category,row):
-        if len(names)>25:raise GameError(f'{category} has more than 25 remaining maps. Use /portle guess to enter a map name.')
-        super().__init__(placeholder=f'{category} — choose a map to guess' if names else f'{category} — no maps remaining',
+        label=MAP_CATEGORY_LABELS[category]
+        if len(names)>25:raise GameError(f'{label} has more than 25 remaining maps. Use /portle guess to enter a map name.')
+        super().__init__(placeholder=f'{label}: choose a map to guess' if names else f'{label}: no maps remaining',
             options=[discord.SelectOption(label=name,value=name) for name in names] or [discord.SelectOption(label='No maps remaining',value='none')],
             min_values=1,max_values=1,disabled=finished or not names,row=row)
         self.board=board;self.category=category
@@ -247,7 +251,7 @@ class MapGuessSelect(discord.ui.Select):
 
 class MapGroupButton(discord.ui.Button):
     def __init__(self,board):
-        super().__init__(label='SG2 / Community maps' if board.map_group=='SG1' else 'SG1 maps',style=discord.ButtonStyle.secondary,row=4)
+        super().__init__(label='SG 2 maps' if board.map_group=='SG1' else 'SG 1 maps',style=discord.ButtonStyle.secondary,row=4)
         self.board=board
 
     async def callback(self,interaction):
@@ -260,23 +264,25 @@ class MapGroupButton(discord.ui.Button):
 class RoundView(discord.ui.View):
     def __init__(self,store,state,projection='iso',clue_index=None,map_group='current'):
         super().__init__(timeout=900)
-        if map_group not in ('current','SG1'):raise GameError('Unknown map group')
+        if map_group not in MAP_GROUP_CATEGORIES:raise GameError('Unknown map group')
         self.map_group=map_group
         self.store=store;self.round_id=state['id'];self.owner=state['user_id'];self.version=state['version'];self.projection=projection;self.mode=state['mode']
         finished=state['status']!='playing'
         if not finished or self.mode!='daily':self.remove_item(self.share_results)
         guessed={a['map_id'] for a in state['attempts'] if a['kind']=='guess'}
         self.map_selects={}
-        for row,category in enumerate(MAP_CATEGORIES):
+        for category in MAP_CATEGORIES:
             names=sorted((m['name'] for m in store.catalog.maps if m['id'] not in guessed and map_category(m)==category),key=str.casefold)
-            select=MapGuessSelect(self,names,finished,category,0 if category=='SG1' else row)
+            categories=MAP_GROUP_CATEGORIES['SG1' if category.startswith('SG1 ') else 'current']
+            select=MapGuessSelect(self,names,finished,category,categories.index(category))
             self.map_selects[category]=select
-            if (category=='SG1')==(map_group=='SG1'):self.add_item(select)
+            if category in MAP_GROUP_CATEGORIES[map_group]:self.add_item(select)
         self.arena_select=self.map_selects['Arena']
         self.simulation_select=self.map_selects['Simulation']
         self.royale_select=self.map_selects['Royale']
         self.community_select=self.map_selects['Community']
-        self.sg1_select=self.map_selects['SG1']
+        self.sg1_arena_select=self.map_selects['SG1 Arena']
+        self.sg1_simulation_select=self.map_selects['SG1 Simulation']
         self.skip_button.disabled=finished
         self.projection_button.label='Top view' if projection=='iso' else 'Isometric view'
         self.clue_index=clue_index or revealed_stage(state)
@@ -285,7 +291,7 @@ class RoundView(discord.ui.View):
             self.earlier_button.disabled=self.clue_index<=1;self.later_button.disabled=self.clue_index>=revealed_stage(state)
         else:self.remove_item(self.earlier_button);self.remove_item(self.later_button)
         self.map_group_button=None
-        if any(map_category(m)=='SG1' for m in store.catalog.maps):
+        if any(map_category(m).startswith('SG1 ') for m in store.catalog.maps):
             # Add after removing mode-specific controls: finished manual boards
             # have four controls, leaving exactly one slot in the fifth row.
             self.map_group_button=MapGroupButton(self);self.add_item(self.map_group_button)
@@ -484,7 +490,7 @@ class PortleCommands(app_commands.Group):
         clues=('Six guesses and six manually supplied screenshots. Revisit revealed clues for free.\n' if self.store.clues else 'Six guesses. Clues show 1, 2, 4, 8, 16, then all portals. Top/isometric views are free.\n')
         text=(
             '**PORTLE** — guess the arena from real portal placements.\n'
-            +clues+'Choose a map from Arena, Simulation, Royale or Community, or use SG1 maps for Splitgate 1. Switching map groups is free. Wrong guesses and skips reveal the next clue. Invalid or repeated names are free.\n'
+            +clues+'Choose from SG 2 Arena, Simulation, Royale or Community, or switch to SG 1 Arena and Simulation. Switching games is free. Wrong guesses and skips reveal the next clue. Invalid or repeated names are free.\n'
             +
             f'Daily resets at midnight **{self.store.zone.key}**; everyone gets the same map with private progress.\n'
             '`/portle play` daily · `/portle practice` admins only · `/portle guess` guess daily · `/portle maps` answer list · `/portle stats` records.\n'

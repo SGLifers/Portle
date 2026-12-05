@@ -497,7 +497,7 @@ class DiscordTests(unittest.IsolatedAsyncioTestCase):
             state=self.store.act(state['id'],'11',state['version'],guess=name)
         view=RoundView(self.store,state)
         self.assertEqual(state['status'],'won');self.assertTrue(view.arena_select.disabled)
-        self.assertEqual(view.arena_select.placeholder,'Arena — no maps remaining')
+        self.assertEqual(view.arena_select.placeholder,'SG 2 — Arena: no maps remaining')
         components=[c for row in view.to_components() for c in row['components'] if c['type']==3]
         self.assertEqual(len(components[0]['options']),1);self.assertTrue(components[0]['disabled'])
     async def test_dropdown_rejects_foreign_stale_and_repeated_guesses_without_using_a_turn(self):
@@ -513,31 +513,37 @@ class DiscordTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn(message,event.followup.send.call_args.args[0]);event.edit_original_response.assert_not_awaited()
                 self.assertTrue(event.followup.send.call_args.kwargs['ephemeral'])
         self.assertEqual(self.store.get(self.state['id'],'11')['version'],1)
-    async def test_five_categories_cover_roster_with_explicit_sg1_group(self):
+    async def test_six_categories_cover_roster_with_game_labels_and_split_sg1_menus(self):
         catalog=Catalog.names()
         # Only the roster changes; synthetic geometry remains test-only.
         maps=tuple(dict(m,portals=self.store.catalog.maps[0]['portals']) for m in catalog.maps)
         store=GameStore(Path(self.temp.name)/'categories.db',Catalog(maps,'categories-fixture'))
         state=store.start('11');view=RoundView(store,state)
-        self.assertEqual(list(view.map_selects),['Arena','Simulation','Royale','Community','SG1'])
-        self.assertEqual([len(s.options) for s in view.map_selects.values()],[18,6,6,6,22])
-        self.assertNotIn(view.sg1_select,view.children);self.assertEqual(view.map_group_button.label,'SG1 maps')
-        sg1=RoundView(store,state,map_group='SG1');self.assertIn(sg1.sg1_select,sg1.children)
+        self.assertEqual(list(view.map_selects),['Arena','Simulation','Royale','Community','SG1 Arena','SG1 Simulation'])
+        self.assertEqual([len(s.options) for s in view.map_selects.values()],[18,6,6,6,14,8])
+        self.assertNotIn(view.sg1_arena_select,view.children);self.assertNotIn(view.sg1_simulation_select,view.children)
+        self.assertEqual(view.map_group_button.label,'SG 1 maps')
+        sg1=RoundView(store,state,map_group='SG1')
+        self.assertIn(sg1.sg1_arena_select,sg1.children);self.assertIn(sg1.sg1_simulation_select,sg1.children)
+        self.assertEqual(sg1.map_group_button.label,'SG 2 maps')
+        self.assertEqual([row['components'][0]['placeholder'] for row in sg1.to_components()[:-1]],['SG 1 — Arena: choose a map to guess','SG 1 — Simulation: choose a map to guess'])
         self.assertNotIn(sg1.arena_select,sg1.children);self.assertLessEqual(len(sg1.to_components()),5)
         self.assertEqual([o.value for o in view.royale_select.options],['Drought','Fracture','Glacier','Inferno','Outskirts','Sanctum'])
         all_names=[o.value for s in view.map_selects.values() for o in s.options]
         self.assertEqual(sorted(all_names),sorted(catalog.choices()))
         self.assertEqual(len(set(all_names)),58)
         for category,select in view.map_selects.items():
-            self.assertTrue(select.placeholder.startswith(category+' —'))
+            label='SG 1 — '+category[4:] if category.startswith('SG1 ') else 'SG 2 — '+category
+            self.assertTrue(select.placeholder.startswith(label+':'))
             self.assertTrue(all(not o.default and o.description is None for o in select.options))
         self.assertLessEqual(len(view.to_components()),5)
         self.assertFalse(any(getattr(c,'label',None) in ('Previous maps','Next maps') for c in view.children))
         self.assertEqual(store.get(state['id'],'11'),state)
         for user,category in enumerate(view.map_selects,100):
             with self.subTest(category=category):
-                playing=store.start(str(user),'practice');board=RoundView(store,playing,map_group='SG1' if category=='SG1' else 'current')
+                playing=store.start(str(user),'practice');board=RoundView(store,playing,map_group='SG1' if category.startswith('SG1 ') else 'current')
                 select=board.map_selects[category];name=select.options[0].value
+                self.assertIn(select,board.children)
                 with patch.object(MapGuessSelect,'values',new_callable=PropertyMock,return_value=[name]):
                     await select.callback(interaction(str(user)))
                 updated=store.get(playing['id'],str(user))
@@ -555,7 +561,7 @@ class DiscordTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_empty_categories_are_disabled_and_overfull_custom_category_is_explicit(self):
         view=RoundView(self.store,self.state)
-        for select in [view.simulation_select,view.royale_select,view.community_select]:
+        for select in [view.simulation_select,view.royale_select,view.community_select,view.sg1_arena_select,view.sg1_simulation_select]:
             self.assertTrue(select.disabled)
             self.assertEqual(len(select.options),1)
             self.assertIn('no maps remaining',select.placeholder)
@@ -570,13 +576,13 @@ class DiscordTests(unittest.IsolatedAsyncioTestCase):
         state=store.start('11','practice');view=RoundView(store,state);event=interaction()
         await view.map_group_button.callback(event)
         board=event.edit_original_response.call_args.kwargs['view']
-        self.assertEqual(board.map_group,'SG1');self.assertIn(board.sg1_select,board.children)
+        self.assertEqual(board.map_group,'SG1');self.assertIn(board.sg1_arena_select,board.children);self.assertIn(board.sg1_simulation_select,board.children)
         self.assertEqual(store.get(state['id'],'11'),state)
-        name=next(m['name'] for m in maps if m.get('category')=='SG1' and m['id']!=state['puzzle']['map']['id'])
+        name=next(m['name'] for m in maps if m.get('category')=='SG1' and not m['id'].startswith('MAP_SG1_Simulation_') and m['id']!=state['puzzle']['map']['id'])
         with patch.object(MapGuessSelect,'values',new_callable=PropertyMock,return_value=[name]):
-            event=interaction();await board.sg1_select.callback(event)
+            event=interaction();await board.sg1_arena_select.callback(event)
         board=event.edit_original_response.call_args.kwargs['view']
-        self.assertEqual(board.map_group,'SG1');self.assertNotIn(name,[o.value for o in board.sg1_select.options])
+        self.assertEqual(board.map_group,'SG1');self.assertNotIn(name,[o.value for o in board.sg1_arena_select.options])
         event=interaction();event.id=102;await board.skip_button.callback(event)
         board=event.edit_original_response.call_args.kwargs['view'];self.assertEqual(board.map_group,'SG1')
         self.assertEqual(store.get(state['id'],'11')['version'],2)
@@ -609,7 +615,7 @@ class DiscordTests(unittest.IsolatedAsyncioTestCase):
             board=RoundView(store,state,map_group=group)
             self.assertLessEqual(len(board.to_components()),5)
             self.assertEqual(len(board.to_components()[-1]['components']),5)
-            self.assertTrue(board.sg1_select.disabled);self.assertTrue(board.skip_button.disabled)
+            self.assertTrue(board.sg1_arena_select.disabled);self.assertTrue(board.sg1_simulation_select.disabled);self.assertTrue(board.skip_button.disabled)
             self.assertFalse(board.map_group_button.disabled)
         board=RoundView(store,state,map_group='SG1');event=interaction();await board.earlier_button.callback(event)
         updated=event.edit_original_response.call_args.kwargs['view']

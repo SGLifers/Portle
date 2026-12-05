@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {portalGeometry,viewPoint,guideLayout,portalConnections,visibleConnections,displayConnections,connectionTethers} from '../renderer/geometry.mjs';
+import {portalGeometry,viewPoint,guideLayout,portalConnections,visibleConnections,displayConnections,connectionTethers,strokeGeometry} from '../renderer/geometry.mjs';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 
@@ -88,6 +88,20 @@ test('wall tethers touch both ends without moving checked shots or leaking hidde
   assert.deepEqual(edges,before);
   assert.throws(()=>connectionTethers(shown,[]),/Missing connection wall/);
   assert.equal(connectionTethers([...shown,...shown],nodes).length,1,'Identical tethers should not overdraw');
+});
+
+test('batched strokes retain original endpoints with no cross-segment triangles',()=>{
+  const segments=[[[1,2,3],[4,5,6]],[[-10,0,1],[2,0,1]]],before=structuredClone(segments),data=strokeGeometry(segments);
+  assert.deepEqual(segments,before);
+  assert.equal(data.positions.length,24);assert.equal(data.indices.length,12);
+  for(let i=0;i<2;i++){
+    assert.deepEqual(data.positions.slice(i*12,i*12+12),[...segments[i][0],...segments[i][0],...segments[i][1],...segments[i][1]]);
+    assert.ok(data.indices.slice(i*6,i*6+6).every(n=>Math.floor(n/4)===i));
+    assert.deepEqual(data.starts.slice(i*12,i*12+3),segments[i][0]);
+    assert.deepEqual(data.ends.slice(i*12,i*12+3),segments[i][1]);
+  }
+  assert.equal(strokeGeometry([]).indices.length,0);
+  for(const segments of [[[[0,0,NaN],[1,2,3]]],[[[0,0],[1,2,3]]],[[[0,0,0]]]])assert.throws(()=>strokeGeometry(segments),/Invalid stroke segment/);
 });
 
 test('Community saves can explicitly withhold unverified routes but cannot smuggle edges',()=>{

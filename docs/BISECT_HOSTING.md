@@ -245,10 +245,12 @@ override is needed for these maps. After updating the code, remove
 then restart. Existing clue IDs and player progress remain valid. Outskirts needs
 six published screenshots or automated scheduled clues before it can appear as a puzzle.
 
-Update the hosted source and restart to enable Community and SG1. Four map
-selectors occupy the first four rows, with clue controls and Share results on
-the final row. The explicit SG1 maps button switches to the SG1 dropdown for free;
-SG2 / Community maps returns. Finished manual boards still fit five controls in
+Update the hosted source and restart to enable the latest labelled map menus.
+Four SG 2 selectors (Arena, Simulation, Royale, Community) occupy the first four
+rows, with clue controls and Share results on the final row. **SG 1 maps** switches
+to separate **SG 1 — Arena** and **SG 1 — Simulation** dropdowns for free;
+**SG 2 maps** returns. Every dropdown explicitly names its game.
+Finished manual boards still fit five controls in
 the last row. Keep the existing database and clue library. The default roster
 includes all six Community names; !Jump Party Sick has no local source save yet,
 so it needs a source import or manual screenshots before becoming an answer.

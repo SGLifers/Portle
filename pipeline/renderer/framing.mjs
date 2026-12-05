@@ -6,6 +6,14 @@ const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
 const unit=a=>{const length=Math.hypot(...a);return a.map(v=>v/length);};
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 
+// Plan in logical pixels so higher-resolution output cannot change puzzle
+// selection, camera fitting, readability thresholds or the fixed crop.
+export function captureDimensions(recipe){
+  const {width,height}=recipe,scale=recipe.captureScale??1;
+  if(!Number.isInteger(width)||!Number.isInteger(height)||width<640||width>1920||height<400||height>1080||![1,2].includes(scale))throw Error('Unsupported capture dimensions');
+  return {width,height,scale,outputWidth:width*scale,outputHeight:height*scale};
+}
+
 function basis(camera){
   const back=unit(sub(camera.position,camera.target)),right=unit(cross(back.map(v=>-v),[0,1,0]));
   return {back,right,up:cross(right,back.map(v=>-v))};
