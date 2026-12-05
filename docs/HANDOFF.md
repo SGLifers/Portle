@@ -47,8 +47,20 @@ plans from the private schedule seed (camera-live-baseline.json). New expected
 plans/crops/quality for10 whole-map and4 local sets: camera-live-expected.json;
 scripts baseline-camera.py and expected-camera-plans.mjs. Prepared disposable
 actual import/playback verifier verify-live-camera.py; health ACKs suppressed.
-Deployment/live verification pending. No hosted-bot code update is needed for
-this renderer-only change; future sets sync independently, started sets stay frozen.
+Source98c0cd2 pushed main; automatic deployment succeeded:
+https://github.com/SGLifers/Portle/actions/runs/47482923778
+Releasec9b9beebf5e56a71bedb35f9 reused all57 unchanged scene sources, ready14/14.
+.venv/Scripts/python.exe .local/pipeline/verify-live-camera.py passed14 days/
+84 playable images, auth, saved-round restart and outage retention. All10 live
+whole-map sets report the expected camera metrics and physical crop dimensions,
+independently reproduced from their frozen daily seeds. The4 local Royale sets
+remain byte-identical. Map plans, source revisions, reveal/raw/pair counts match
+the pre-release baseline (1072 displayed pairs/1701 directed rays). All84 lack
+grey floor grid and compass and retain fixed six-clue dimensions. Actual Linux
+preview inspected at .local/pipeline/live-camera-final.png; log verify-live-camera.log.
+Production health ACK suppressed. Friendly Stadium preview:
+.local/pipeline/stadium-camera-preview.png. No hosted-bot code update is needed
+for this renderer-only change; future sets sync independently, started sets stay frozen.
 
 ## Game-labelled dropdowns and 2x captures without floor grid — 2026-12-04
 
