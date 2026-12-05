@@ -123,3 +123,13 @@ class PipelineTests(unittest.TestCase):
         replacement['generation']='future';self.data['manifests']=[replacement]
         self.sync.sync(self.store)
         self.assertEqual(self.store.image(self.store.start('11')),before)
+
+    def test_sg1_scheduled_clues_import_and_resume_without_exposing_game_identity(self):
+        self.store.catalog=Catalog.names();item=self.store.catalog.resolve('Stadium (SG1)')
+        manifest=self.manifest('2026-12-05',map_id=item['id']);manifest['connectionCounts']=[0]*6
+        manifest['connectionValidation']='withheld-incomplete-collision';self.data['manifests']=[manifest]
+        self.sync.sync(self.store);self.now+=timedelta(days=1);state=self.store.start('11')
+        self.assertEqual(state['puzzle']['map']['category'],'SG1')
+        self.assertNotIn('SG1',json.dumps(public_view(state)))
+        restart=GameStore(self.store.path,self.store.catalog,clock=lambda:self.now,clues=self.clues,schedule_enabled=True)
+        self.assertEqual(restart.start('11'),state);self.assertTrue(restart.image(state).startswith(b'\x89PNG'))

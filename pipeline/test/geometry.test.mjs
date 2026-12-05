@@ -62,3 +62,11 @@ test('Community saves can explicitly withhold unverified routes but cannot smugg
  const mislabeled=structuredClone(scene);mislabeled.mapId='MAP_Academy';assert.throws(()=>portalConnections(mislabeled,true));
  const missingProvenance=structuredClone(scene);delete missingProvenance.source.saveSha256;assert.throws(()=>portalConnections(missingProvenance,true));
 });
+
+test('SG1 route withholding requires installed provenance and the exact map root',()=>{
+ const scene={mapId:'MAP_SG1_Stadium',nodes:[{id:'A'},{id:'B'}],source:{kind:'sg1-installed-map',root:'/Game/Maps/Stadium',executableSha256:'a'.repeat(64),exportSha256:'b'.repeat(64)},routes:{version:1,validation:'withheld-incomplete-collision',reason:'SG1 collision unverified',edges:[]}};
+ assert.deepEqual(portalConnections(scene,true),[]);
+ for(const change of [s=>s.source.root='/Game/Maps/Other',s=>delete s.source.executableSha256,s=>s.mapId='MAP_Stadium',s=>s.routes.edges.push({source:'A',target:'B',path:[[0,0,0],[1,0,0]]})]){
+  const bad=structuredClone(scene);change(bad);assert.throws(()=>portalConnections(bad,true));
+ }
+});

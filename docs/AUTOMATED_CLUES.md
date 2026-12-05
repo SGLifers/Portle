@@ -53,6 +53,9 @@ Arena and Royale maps. Each daily seed chooses one local area and viewpoint;
 six cumulative reveals keep that camera fixed so players can build a mental
 picture. The sixth clue completes that area, rather than zooming out to the
 whole map. Simulation and Community retain the existing whole-map strategy.
+`atlas-local-v5` adds SG1: its arena maps use local views, while its eight
+Simulation maps use whole-map views. SG1 has a separate category and namespace,
+so identical map names across the two games remain distinct answers.
 
 `localViews` controls enabled categories, field of view, minimum/maximum selected
 walls and local radius (metres). The planner frames actual wall corners with
@@ -185,7 +188,7 @@ otherwise it intentionally reuses prior reports. Review the counts and screensho
 before deploying changed source scenes without `--reuse-scenes`. Use a fresh
 route extraction/compiled cache after changing the pinned reader or source build.
 The bundled
-roster has thirty official maps plus six Community answers. Initial official extraction matches the previously recorded raw
+roster has thirty SG2 official maps, six Community answers and22 SG1 maps. Initial SG2 official extraction matches the previously recorded raw
 wall counts; these are authored portal-wall objects, not a verified live-game
 eligibility count.
 
@@ -205,12 +208,51 @@ nonofficial SpinGate maps, including !Jump Party Sick, whose saved data is absen
 locally. That entry explicitly sets `automatedClues:false`; it is guessable but
 cannot become an automated answer until a verified source is imported. Six manual
 screenshots can make it eligible for the published-library workflow. Current
-automated coverage is35 maps; complete guessing roster is36.
+automated coverage is57 maps; complete guessing roster is58.
 
 Adding sources preserves every existing daily plan and frozen round. New Community
 answers enter newly planned dates beyond the existing fourteen-day buffer. Update
 the hosted bot's source/default catalogue and restart to expose the fourth menu;
 renderer deployment alone cannot update an older bot's answer roster.
+
+### Splitgate 1 sources
+
+The local SG1 installation is read-only. `pipeline/tools/SG1Export` uses the
+existing pinned CUE4Parse/.NET checkout with `GAME_UE4_27` for the installed
+build. Its executable SHA-256 is pinned in the exporter and `prepare_sg1.py`;
+a different build stops preparation. The older `GAME_Splitgate` mesh override
+does not parse this installed build correctly. No game launch or process
+attachment is needed. The operator's archive key stays in ignored
+`.local/pipeline/sg1/key.txt`; never commit it or the exported data.
+
+From the Portle directory, with that private key already configured:
+
+```powershell
+$env:DOTNET_PROCESSOR_COUNT='2'
+$env:CUE4PARSE_SKIP_NATIVE='1'
+../PortalAtlas/.tools/dotnet/dotnet.exe build pipeline/tools/SG1Export/SG1Export.csproj -c Release -m:2
+../PortalAtlas/.tools/dotnet/dotnet.exe pipeline/tools/SG1Export/bin/Release/net10.0/SG1Export.dll 'C:/Program Files (x86)/Steam/steamapps/common/Splitgate/PortalWars/Content/Paks' ../PortalAtlas .local/pipeline/sg1 export
+.venv/Scripts/python.exe pipeline/tools/prepare_sg1.py
+```
+
+The game's `Globals/Maps` table supplies22 default-selectable maps,14 arena and
+eight Simulation; utility levels, QA blockouts, Forge templates and unused
+India/Juliet packages are excluded. The exporter follows always-loaded sublevels,
+resolves native portal ancestry and inherited mesh transforms, and reads actual
+vertices, triangles and tangent-Z normals. Rectangle/circle faces use authored
+front planes; each native cube contributes six separate faces. Mesh winding is
+not used as a substitute for source normals. The conversion applies streamed
+transforms and centimetres once, and merges scenes without replacing SG2 or
+Community sources. Source reports, meshes, keys and images stay private.
+
+SG1 uses explicit `withheld-incomplete-collision` metadata and zero travel
+connections. Its exception requires the SG1 namespace, exact matching source
+root, executable/export checksums, a reason and empty edges; it cannot suppress
+SG2 collision checks or introduce guessed connections. A source upload without
+`--reuse-scenes` is required once after adding maps. Subsequent CI releases can
+reuse the57 sources. Existing daily plans and played puzzles remain frozen;
+SG1 enters newly allocated dates as the rolling buffer advances. The hosted bot
+needs a source update/restart for its SG1 answer roster and map-group button.
 
 ## Local validation
 

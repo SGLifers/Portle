@@ -9,7 +9,7 @@ from pipeline.tools.prepare_community import build_scene
 class CommunityTests(unittest.TestCase):
     def test_spingate_nonofficial_roster_and_aliases(self):
         catalog=Catalog.names();maps=[m for m in catalog.maps if map_category(m)=='Community']
-        self.assertEqual(len(catalog.maps),36);self.assertEqual(len(maps),6)
+        self.assertEqual(len(catalog.maps),58);self.assertEqual(len(maps),6)
         self.assertEqual({m['name'] for m in maps},{'Forest of Fades','Halls of Torment','Arena of the Dammed','Planetary Fortress','Temple of Abaddon','!Jump Party Sick'})
         self.assertEqual(catalog.resolve('Template of Abaddon')['name'],'Temple of Abaddon')
         self.assertEqual(catalog.resolve('Arena of the Damned')['name'],'Arena of the Dammed')

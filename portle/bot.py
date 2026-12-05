@@ -57,7 +57,7 @@ def round_embed(state,projection,clue_index=None):
     mode='Daily · '+data['day'] if data['mode']=='daily' else 'Practice'
     manual=data['clueSource']=='manual'
     description=f"{mode} · <@{state['user_id']}>\nClue **{data['turn']}/6** · "+(f"Screenshot **{clue_index or revealed_stage(state)}** of **{revealed_stage(state)}** revealed." if manual else f"**{data['portalCount']}** portals revealed.")
-    if active:description+='\nChoose a map from Arena, Simulation, Royale or Community to submit a guess, or reveal the next clue. Each miss/skip uses one guess.'
+    if active:description+='\nChoose a map from Arena, Simulation, Royale or Community, or open SG1 maps to guess a Splitgate 1 map. Each miss/skip uses one guess.'
     else:description+='\n**'+data['answer']+'**\n```\n'+data['share']+'\n```'
     embed=discord.Embed(title=title,description=description,color=0x78E8D1 if data['status']!='lost' else 0xE8B777)
     if data['attempts']:
@@ -185,14 +185,14 @@ async def post_daily_result_here(interaction,store,state,*,manual=False):
     if manual:await report_error(interaction,f'Results shared in <#{channel.id}>.')
 
 
-async def show_round(interaction,store,state,projection='iso',replace=False,clue_index=None,announce=False):
+async def show_round(interaction,store,state,projection='iso',replace=False,clue_index=None,announce=False,map_group='current'):
     if not interaction.response.is_done():await interaction.response.defer(ephemeral=True,thinking=not replace)
     try:
         await verify_private_board(interaction,state['user_id'])
         image=await asyncio.to_thread(store.image,state,projection,clue_index)
         await interaction.edit_original_response(content=None,embed=round_embed(state,projection,clue_index),
             attachments=[discord.File(BytesIO(image),filename='portle-clue.png')],
-            view=RoundView(store,state,projection,clue_index),allowed_mentions=discord.AllowedMentions.none())
+            view=RoundView(store,state,projection,clue_index,map_group),allowed_mentions=discord.AllowedMentions.none())
     finally:
         if announce:await post_daily_result(interaction,store,state)
 
@@ -216,12 +216,13 @@ class PlayPortleView(discord.ui.View):
         await report_error(interaction,'Could not open your puzzle. Your progress is saved; try Play Portle again or /portle play.')
 
 
-MAP_CATEGORIES=('Arena','Simulation','Royale','Community')
+MAP_CATEGORIES=('Arena','Simulation','Royale','Community','SG1')
 ROYALE_MAP_IDS=frozenset({'MAP_Erosion','MAP_Fracture','MAP_Glacier','MAP_Inferno','MAP_Outskirts','MAP_Sanctum'})
 
 
 def map_category(item):
     # This selects a menu; existing frozen puzzle snapshots stay authoritative.
+    if item.get('category')=='SG1' or item['id'].startswith('MAP_SG1_'):return 'SG1'
     if item.get('category')=='Community' or item['id'].startswith('MAP_Community_'):return 'Community'
     if item['id'].startswith('MAP_Simulation_'):return 'Simulation'
     return 'Royale' if item['id'] in ROYALE_MAP_IDS else 'Arena'
@@ -240,13 +241,27 @@ class MapGuessSelect(discord.ui.Select):
         try:
             await verify_private_board(interaction,self.board.owner)
             state=await asyncio.to_thread(self.board.store.act,self.board.round_id,interaction.user.id,self.board.version,guess=self.values[0],event_id=str(interaction.id))
-            await show_round(interaction,self.board.store,state,self.board.projection,replace=True,announce=True)
+            await show_round(interaction,self.board.store,state,self.board.projection,replace=True,announce=True,map_group=self.board.map_group)
         except GameError as exc:await report_error(interaction,str(exc))
 
 
+class MapGroupButton(discord.ui.Button):
+    def __init__(self,board):
+        super().__init__(label='SG2 / Community maps' if board.map_group=='SG1' else 'SG1 maps',style=discord.ButtonStyle.secondary,row=4)
+        self.board=board
+
+    async def callback(self,interaction):
+        await interaction.response.defer(ephemeral=True,thinking=False)
+        await verify_private_board(interaction,self.board.owner)
+        state=await asyncio.to_thread(self.board.store.get,self.board.round_id,interaction.user.id)
+        await show_round(interaction,self.board.store,state,self.board.projection,replace=True,clue_index=self.board.clue_index,map_group='current' if self.board.map_group=='SG1' else 'SG1')
+
+
 class RoundView(discord.ui.View):
-    def __init__(self,store,state,projection='iso',clue_index=None):
+    def __init__(self,store,state,projection='iso',clue_index=None,map_group='current'):
         super().__init__(timeout=900)
+        if map_group not in ('current','SG1'):raise GameError('Unknown map group')
+        self.map_group=map_group
         self.store=store;self.round_id=state['id'];self.owner=state['user_id'];self.version=state['version'];self.projection=projection;self.mode=state['mode']
         finished=state['status']!='playing'
         if not finished or self.mode!='daily':self.remove_item(self.share_results)
@@ -254,12 +269,14 @@ class RoundView(discord.ui.View):
         self.map_selects={}
         for row,category in enumerate(MAP_CATEGORIES):
             names=sorted((m['name'] for m in store.catalog.maps if m['id'] not in guessed and map_category(m)==category),key=str.casefold)
-            select=MapGuessSelect(self,names,finished,category,row)
-            self.map_selects[category]=select;self.add_item(select)
+            select=MapGuessSelect(self,names,finished,category,0 if category=='SG1' else row)
+            self.map_selects[category]=select
+            if (category=='SG1')==(map_group=='SG1'):self.add_item(select)
         self.arena_select=self.map_selects['Arena']
         self.simulation_select=self.map_selects['Simulation']
         self.royale_select=self.map_selects['Royale']
         self.community_select=self.map_selects['Community']
+        self.sg1_select=self.map_selects['SG1']
         self.skip_button.disabled=finished
         self.projection_button.label='Top view' if projection=='iso' else 'Isometric view'
         self.clue_index=clue_index or revealed_stage(state)
@@ -267,6 +284,11 @@ class RoundView(discord.ui.View):
             self.remove_item(self.projection_button)
             self.earlier_button.disabled=self.clue_index<=1;self.later_button.disabled=self.clue_index>=revealed_stage(state)
         else:self.remove_item(self.earlier_button);self.remove_item(self.later_button)
+        self.map_group_button=None
+        if any(map_category(m)=='SG1' for m in store.catalog.maps):
+            # Add after removing mode-specific controls: finished manual boards
+            # have four controls, leaving exactly one slot in the fifth row.
+            self.map_group_button=MapGroupButton(self);self.add_item(self.map_group_button)
 
     async def interaction_check(self,interaction):
         if str(interaction.user.id)!=self.owner:
@@ -283,7 +305,7 @@ class RoundView(discord.ui.View):
         try:
             await verify_private_board(interaction,self.owner)
             state=await asyncio.to_thread(self.store.act,self.round_id,interaction.user.id,self.version,skip=True,event_id=str(interaction.id))
-            await show_round(interaction,self.store,state,self.projection,replace=True,announce=True)
+            await show_round(interaction,self.store,state,self.projection,replace=True,announce=True,map_group=self.map_group)
         except GameError as exc:await report_error(interaction,str(exc))
 
     @discord.ui.button(label='Top view',style=discord.ButtonStyle.secondary,row=4)
@@ -291,21 +313,21 @@ class RoundView(discord.ui.View):
         await interaction.response.defer(ephemeral=True,thinking=False)
         await verify_private_board(interaction,self.owner)
         state=await asyncio.to_thread(self.store.get,self.round_id,interaction.user.id)
-        await show_round(interaction,self.store,state,'top' if self.projection=='iso' else 'iso',replace=True)
+        await show_round(interaction,self.store,state,'top' if self.projection=='iso' else 'iso',replace=True,map_group=self.map_group)
 
     @discord.ui.button(label='Earlier clue',style=discord.ButtonStyle.secondary,row=4)
     async def earlier_button(self,interaction,button):
         await interaction.response.defer(ephemeral=True,thinking=False)
         await verify_private_board(interaction,self.owner)
         state=await asyncio.to_thread(self.store.get,self.round_id,interaction.user.id)
-        await show_round(interaction,self.store,state,replace=True,clue_index=max(1,self.clue_index-1))
+        await show_round(interaction,self.store,state,replace=True,clue_index=max(1,self.clue_index-1),map_group=self.map_group)
 
     @discord.ui.button(label='Later clue',style=discord.ButtonStyle.secondary,row=4)
     async def later_button(self,interaction,button):
         await interaction.response.defer(ephemeral=True,thinking=False)
         await verify_private_board(interaction,self.owner)
         state=await asyncio.to_thread(self.store.get,self.round_id,interaction.user.id)
-        await show_round(interaction,self.store,state,replace=True,clue_index=min(revealed_stage(state),self.clue_index+1))
+        await show_round(interaction,self.store,state,replace=True,clue_index=min(revealed_stage(state),self.clue_index+1),map_group=self.map_group)
 
     @discord.ui.button(label='Share results',style=discord.ButtonStyle.success,row=4)
     async def share_results(self,interaction,button):
@@ -462,7 +484,7 @@ class PortleCommands(app_commands.Group):
         clues=('Six guesses and six manually supplied screenshots. Revisit revealed clues for free.\n' if self.store.clues else 'Six guesses. Clues show 1, 2, 4, 8, 16, then all portals. Top/isometric views are free.\n')
         text=(
             '**PORTLE** — guess the arena from real portal placements.\n'
-            +clues+'Choose a map from the Arena, Simulation, Royale or Community dropdown to submit a guess. Wrong guesses and skips reveal the next clue. Invalid or repeated names are free.\n'
+            +clues+'Choose a map from Arena, Simulation, Royale or Community, or use SG1 maps for Splitgate 1. Switching map groups is free. Wrong guesses and skips reveal the next clue. Invalid or repeated names are free.\n'
             +
             f'Daily resets at midnight **{self.store.zone.key}**; everyone gets the same map with private progress.\n'
             '`/portle play` daily · `/portle practice` admins only · `/portle guess` guess daily · `/portle maps` answer list · `/portle stats` records.\n'

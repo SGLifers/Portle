@@ -220,6 +220,204 @@
       ],
       "category": "Community",
       "automatedClues": false
+    },
+    {
+      "id": "MAP_SG1_Stadium",
+      "name": "Stadium (SG1)",
+      "aliases": [
+        "SG1 Stadium",
+        "Splitgate 1 Stadium"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Pantheon",
+      "name": "Pantheon (SG1)",
+      "aliases": [
+        "SG1 Pantheon",
+        "Splitgate 1 Pantheon"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Helix",
+      "name": "Helix (SG1)",
+      "aliases": [
+        "SG1 Helix",
+        "Splitgate 1 Helix"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Silo",
+      "name": "Club Silo (SG1)",
+      "aliases": [
+        "SG1 Club Silo",
+        "Splitgate 1 Club Silo"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Atlantis",
+      "name": "Atlantis (SG1)",
+      "aliases": [
+        "SG1 Atlantis",
+        "Splitgate 1 Atlantis"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Highwind",
+      "name": "Highwind (SG1)",
+      "aliases": [
+        "SG1 Highwind",
+        "Splitgate 1 Highwind"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Olympus",
+      "name": "Olympus (SG1)",
+      "aliases": [
+        "SG1 Olympus",
+        "Splitgate 1 Olympus"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Karman_Station",
+      "name": "Karman Station (SG1)",
+      "aliases": [
+        "SG1 Karman Station",
+        "Splitgate 1 Karman Station"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Abyss",
+      "name": "Abyss (SG1)",
+      "aliases": [
+        "SG1 Abyss",
+        "Splitgate 1 Abyss"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Oasis",
+      "name": "Oasis (SG1)",
+      "aliases": [
+        "SG1 Oasis",
+        "Splitgate 1 Oasis"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Lavawell",
+      "name": "Lavawell (SG1)",
+      "aliases": [
+        "SG1 Lavawell",
+        "Splitgate 1 Lavawell"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Crag",
+      "name": "Crag (SG1)",
+      "aliases": [
+        "SG1 Crag",
+        "Splitgate 1 Crag"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Impact",
+      "name": "Impact (SG1)",
+      "aliases": [
+        "SG1 Impact",
+        "Splitgate 1 Impact"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Foregone_Destruction",
+      "name": "Foregone Destruction (SG1)",
+      "aliases": [
+        "SG1 Foregone Destruction",
+        "Splitgate 1 Foregone Destruction"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Simulation_Alpha",
+      "name": "Simulation Alpha (SG1)",
+      "aliases": [
+        "SG1 Simulation Alpha",
+        "Splitgate 1 Simulation Alpha"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Simulation_Bravo",
+      "name": "Simulation Bravo (SG1)",
+      "aliases": [
+        "SG1 Simulation Bravo",
+        "Splitgate 1 Simulation Bravo"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Simulation_Charlie",
+      "name": "Simulation Charlie (SG1)",
+      "aliases": [
+        "SG1 Simulation Charlie",
+        "Splitgate 1 Simulation Charlie"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Simulation_Delta",
+      "name": "Simulation Delta (SG1)",
+      "aliases": [
+        "SG1 Simulation Delta",
+        "Splitgate 1 Simulation Delta"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Simulation_Echo",
+      "name": "Simulation Echo (SG1)",
+      "aliases": [
+        "SG1 Simulation Echo",
+        "Splitgate 1 Simulation Echo"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Simulation_Foxtrot",
+      "name": "Simulation Foxtrot (SG1)",
+      "aliases": [
+        "SG1 Simulation Foxtrot",
+        "Splitgate 1 Simulation Foxtrot"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Simulation_Golf",
+      "name": "Simulation Golf (SG1)",
+      "aliases": [
+        "SG1 Simulation Golf",
+        "Splitgate 1 Simulation Golf"
+      ],
+      "category": "SG1"
+    },
+    {
+      "id": "MAP_SG1_Simulation_Hotel",
+      "name": "Simulation Hotel (SG1)",
+      "aliases": [
+        "SG1 Simulation Hotel",
+        "Splitgate 1 Simulation Hotel"
+      ],
+      "category": "SG1"
     }
   ]
 }

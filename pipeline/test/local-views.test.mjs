@@ -15,6 +15,9 @@ test('local views target Arena/Royale while preserving Simulation/Community stra
   for(const map of ['MAP_Simulation_Hectic','MAP_Community_JumpPartySick'])assert.equal(localViewEnabled(map,recipe.localViews),false);
   assert.equal(localViewEnabled('MAP_Stadium',{...recipe.localViews,categories:['Royale']}),false);
   assert.equal(localViewEnabled('MAP_Stadium',{...recipe.localViews,enabled:false}),false);
+  assert.equal(localViewEnabled('MAP_SG1_Stadium',{...recipe.localViews,categories:['SG1']}),true);
+  assert.equal(localViewEnabled('MAP_SG1_Simulation_Alpha',{...recipe.localViews,categories:['SG1']}),false);
+  assert.equal(localViewEnabled('MAP_SG1_Stadium',recipe.localViews),false);
 });
 
 test('local perspective stays within bounds, frames readable uncropped walls and completes only its area',()=>{

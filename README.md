@@ -62,8 +62,10 @@ selection, image rotation or enforced portal-count progression.
 - Optional server announcements: yesterday's map/results daily, plus weekly and
   all-time standings together each Monday, with shared ranks for ties.
 
-The bundled answer roster contains 36 maps: 30 official maps and six Community
-maps from [SpinGate](https://github.com/djcowchaser/SpinGate). Drought is the displayed name; Dought and Erosion remain accepted
+The bundled answer roster contains 58 maps: 30 SG2 official maps, six Community
+maps from [SpinGate](https://github.com/djcowchaser/SpinGate), and 22 Splitgate 1 maps.
+SG1 answers include `(SG1)` in their names to distinguish shared names; `SG1 Stadium`
+and `Splitgate 1 Stadium` are accepted aliases. Drought is the displayed name; Dought and Erosion remain accepted
 aliases. Without the automated pipeline, only published maps enter the puzzle rotation, but the full roster
 remains available for guessing. One ready set is
 sufficient to start. Daily resets at midnight `PORTLE_TIMEZONE` (default `UTC`).
@@ -126,9 +128,20 @@ The board has four alphabetical map dropdowns: **Arena** (18 maps),
 map immediately submits that guess. Already-guessed maps are removed from the
 dropdown. This follows the current round's saved history and resets for new practice rounds. All other
 accepted names remain available, including maps without published clues.
-All four categories are visible without map page controls. Royale contains
+All four categories are visible together. **SG1 maps** opens a separate dropdown
+with 22 Splitgate 1 maps; **SG2 / Community maps** returns to the original menus.
+Switching groups is free and keeps the current clue, guesses and round. This fits
+Discord's five-row limit without hiding SG1 behind a generic Next button. Royale contains
 Drought, Fracture, Glacier, Inferno, Outskirts and Sanctum. Empty categories remain
-visible but disabled; completed rounds disable all four menus.
+visible but disabled; completed rounds disable every map menu.
+
+SG1 includes the installed game's 14 default arena maps and eight default
+Simulation maps. Its map table determines the playable roster; test/blockout maps,
+tutorials and Forge templates are excluded. SG1 portal clues come from the
+installed maps, meshes and transforms. Arena clues use close local perspectives;
+Simulation clues retain whole-map views. SG1 travel lines are withheld until
+environment collision is validated. Update/restart the bot to expose the SG1 menu;
+new automatic answers enter newly allocated dates after existing frozen plans.
 
 Community contains Forest of Fades, Halls of Torment, Arena of the Dammed,
 Planetary Fortress, Temple of Abaddon, and !Jump Party Sick. "Template of Abaddon"

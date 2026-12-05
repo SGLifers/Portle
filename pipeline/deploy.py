@@ -94,7 +94,8 @@ def main():
             checked=routes.get('validation')=='asset-collision-proxy'
             origin=scene.get('source',{})
             community=scene.get('mapId','').startswith('MAP_Community_') and origin.get('kind')=='community-map-save' and origin.get('root')==scene['mapId'] and all(re.fullmatch('[a-f0-9]{64}',origin.get(k,'')) for k in ('saveSha256','worldSha256','prototypeSha256'))
-            withheld=community and routes.get('validation')=='withheld-incomplete-collision' and routes.get('edges')==[] and bool(routes.get('reason'))
+            sg1=scene.get('mapId','').startswith('MAP_SG1_') and origin.get('kind')=='sg1-installed-map' and origin.get('root')=='/Game/Maps/'+scene['mapId'][8:] and all(re.fullmatch('[a-f0-9]{64}',origin.get(k,'')) for k in ('executableSha256','exportSha256'))
+            withheld=(community or sg1) and routes.get('validation')=='withheld-incomplete-collision' and routes.get('edges')==[] and bool(routes.get('reason'))
             if recipe.get('routes',{}).get('enabled') and (routes.get('version')!=1 or not (checked or withheld) or not isinstance(routes.get('edges'),list)):raise RuntimeError('Prepare checked route scenes or explicitly withheld Community coverage before deployment')
             key='scenes/'+m['sha256']+'.json';s3.put_object(Bucket=bucket,Key=key,Body=data,ContentType='application/json');maps.append({'mapId':m['mapId'],'key':key,'sha256':m['sha256'],'routeVersion':routes.get('version'),'connections':len(routes.get('edges',[]))})
     if recipe.get('routes',{}).get('enabled') and any(m.get('routeVersion')!=1 for m in maps):raise RuntimeError('Upload route-enabled scenes before reusing this source set')

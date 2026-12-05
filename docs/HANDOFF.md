@@ -1,5 +1,68 @@
 # Portle handoff — 2026-11-03
 
+## Splitgate 1 category and sources — 2026-12-04
+
+User requested a new SG1 category using installed local maps/game files. Found
+Steam's Splitgate/PortalWars installation (app677620, build19721435). No game or
+Steam launch, process attachment, installation changes or other workers touched.
+Offline archive read succeeded with a locally verified key kept only in ignored
+.local/pipeline/sg1/key.txt. Do not print or commit it. Exploratory key candidate
+and dump tools/files stay private; no key-finding code is part of the feature.
+
+New SG1Export project references the existing pinned CUE4Parse/.NET checkout;
+GAME_UE4_27 reads this build's meshes correctly. GAME_Splitgate's old LOD override
+fails on this build. Exporter and prepare_sg1.py pin executable SHA256
+2f41c2a30ba4dec8b287949852782dfb1595fb72c0a7b165162d6ff18b03cd60.
+Globals/Maps supplies22 default-selectable maps:14 arena and8 Simulation
+(Alpha-Hotel). India/Juliet exist as packages but are absent from the playable
+table. Excluded QA blockouts, utility/tutorial levels and Forge templates.
+Never invent a roster from arbitrary packages. Public names only are added to
+map_names.json with SG1 category and MAP_SG1_ IDs. Canonical names end (SG1),
+with SG1 NAME / Splitgate 1 NAME aliases; existing bare Stadium resolves to SG2.
+Full answer list58; automated-enabled57 (!Jump Party Sick still lacks source).
+
+Extractor follows178 always-loaded packages, native PortalWall/Circular/Cube
+ancestry, inherited Mesh components and actual transforms/mesh data. It writes
+vertices/indices and authored tangent-Z normals; do not infer physical facing
+from Unreal triangle winding. prepare_sg1 finds the largest principal authored
+front plane for rectangles/circles, all six native cube faces, applies streamed
+and actor quaternion/scale/centimetre transforms once, and atomically merges22
+scenes/1514 portal surfaces into the existing index. Original35 source checksums
+were compared and preserved exactly. Sources, keys, game metadata and captures
+remain ignored/private. SG1Export builds successfully; existing shared-reader
+NuGet audit warning remains outside this repo; the new project directly pins
+Microsoft.Bcl.Memory9.0.14 like the existing wrappers.
+
+SG1 collision/travel connection validation is incomplete. Routes are explicitly
+withheld-incomplete-collision with no edges. Renderer/deploy exception requires
+SG1 namespace, exact /Game/Maps/<ID-suffix> root and executable/export hashes;
+cannot suppress original SG2 checks or smuggle guessed connections. atlas-local-v5
+uses local perspectives for14 SG1 arenas, whole-map views for8 SG1 Simulation
+maps, and preserves all existing category strategies. Current daily plans and
+played puzzle images remain frozen; SG1 enters newly allocated dates later.
+
+Discord's current embed/View layout has five rows, so five simultaneous map
+selectors would leave no clue controls. Asked an optional UI choice; continued
+with the stated default: keep four current menus and add explicit SG1 maps button
+opening a22-option SG1 dropdown. SG2 / Community maps returns. Switching is free,
+keeps clue/history/projection, and is not inferred from the hidden answer. All
+callbacks preserve map_group; restarting/reopening defaults to the current group.
+Add the switch after mode-specific buttons are removed: finished manual boards
+then have exactly five buttons on row4. Existing ownership/actual ephemeral
+recipient checks guard switching and all clue/turn actions. No live Discord test.
+
+Validation:198 Python tests OK (195 passed,3 private-asset skips),16 Node tests
+passed. Tests cover qualified names, native normals/six cube faces, streamed
+transforms, wrong build/ancestry/missing level rejection, source provenance,
+free/private group switching and guesses/skips/review, all finished row limits,
+SG1 scheduled import/restart/privacy and frozen images. All22 real maps produced
+132 distinct nonblank images; sixteen day seeds per arena passed planning.
+Stadium preview visually inspected. Logs: .local/pipeline/sg1/tests-final.log,
+check-render.log, review/review.json, build-final.log. Manual AWS deployment
+succeeded with all57 verified sources and14/14 ready days, release
+c501937b11b8f2600dbdfc4a; log deploy.log in the same directory. Source publication
+and final live verification pending at this milestone.
+
 ## Local Arena/Royale perspectives — 2026-12-04
 
 User requested smaller areas viewed from within maps because whole-map portals

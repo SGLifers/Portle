@@ -21,7 +21,8 @@ export function projectedPortal(outline,camera,aspect,fov,width,height){
 }
 
 export function localViewEnabled(mapId,settings){
-  if(!settings?.enabled||mapId.startsWith('MAP_Simulation_')||mapId.startsWith('MAP_Community_'))return false;
+  if(!settings?.enabled||mapId.startsWith('MAP_Simulation_')||mapId.startsWith('MAP_SG1_Simulation_')||mapId.startsWith('MAP_Community_'))return false;
+  if(mapId.startsWith('MAP_SG1_'))return settings.categories?.includes('SG1')||false;
   const royale=new Set(['MAP_Erosion','MAP_Fracture','MAP_Glacier','MAP_Inferno','MAP_Outskirts','MAP_Sanctum']);
   return settings.categories?.includes(royale.has(mapId)?'Royale':'Arena')||false;
 }

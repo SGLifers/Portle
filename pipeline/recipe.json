@@ -1,5 +1,5 @@
 {
-  "version":"atlas-local-v4",
+  "version":"atlas-local-v5",
   "width":1280,
   "height":800,
   "fov":47,
@@ -13,5 +13,5 @@
   "axes":true,
   "grid":{"enabled":true,"major":"#646464","minor":"#565656","axisWidth":3.5},
   "routes":{"enabled":true,"color":"#cbb0ff","opacity":0.3},
-  "localViews":{"enabled":true,"categories":["Arena","Royale"],"fov":60,"minimumWalls":9,"maximumWalls":36,"radius":35}
+  "localViews":{"enabled":true,"categories":["Arena","Royale","SG1"],"fov":60,"minimumWalls":9,"maximumWalls":36,"radius":35}
 }
