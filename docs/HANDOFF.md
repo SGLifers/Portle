@@ -1,5 +1,65 @@
 # Portle handoff — 2026-11-03
 
+## SpinGate Community maps — 2026-12-04
+
+User requested ICESmoke maps/new Community dropdown, then clarified all nonofficial
+maps in SpinGate. Authoritative list read from djcowchaser/SpinGate app.js
+(blob6a7509fc02f04b2d5f14ecd6bb77b05ebdf080cc): five ICESmoke maps plus
+!Jump Party Sick. Added all six answers (36 total) and a fourth alphabetical
+Community select. Four selectors use rows0-3; all clue controls/Share use row4.
+Completed manual boards have four buttons in that row and remain within five rows.
+Map ownership/privacy and callbacks are unchanged and tested across all categories.
+
+Names: Forest of Fades, Halls of Torment, Arena of the Dammed, Planetary Fortress,
+Temple of Abaddon, !Jump Party Sick. SpinGate's Template of Abaddon spelling and
+Arena of the Damned remain accepted aliases; share codes also resolve for the
+five known saves. Category/creator/shareCode metadata is preserved by Catalog.names.
+
+Read-only inspection found ICEsmoke saves in the installed game's Saved/Cloud/
+CloudSave/MapCreator folder. Five match SpinGate; Fractrued Falls Arena is cached
+but not in SpinGate and is excluded. ZIP info.json confirms creator/name; actual
+World.cf1047 JSON gives actor descriptor IDs and saved transforms. No embedded
+screenshots used as geometry. Native portal actors are identified by resolved
+GF1047PortalWall ancestry and real mesh bounds, not decorative mesh names.
+New CommunityExporter.cs extracts descriptor/class/mesh prototypes using pinned
+CUE4Parse. prepare_community.py validates creator/name/code, applies quaternion/
+scale/centimetre transforms and the mesh's true front-face pivot, then atomically
+merges five sources into .local/pipeline/scenes-routes/index.json (35 sources).
+Portal counts: Forest70, Halls65, Arena57, Planetary56, Temple53;301 total.
+
+Custom Lab runtime construction/collision is not fully verified. Their route
+status is explicitly withheld-incomplete-collision with empty edges; no invented
+connections or false collision validation. Renderer exception requires Community
+ID namespace, matching source root, save/world/prototype checksums and no edges.
+Original official route validation remains strict. Manifests expose private
+connectionValidation metadata. Source and operator docs clearly state this limit.
+
+!Jump Party Sick has no matching local save, including a full cached ZIP-header
+scan. Asked for a share code; user reiterated including all maps but supplied no
+source/code. Its answer entry is present and explicitly automatedClues:false.
+It cannot enter automatic rotation without actual source data; six manually
+published screenshots can make it eligible for the manual-library workflow.
+Do not fabricate geometry or pick another map as a substitute. Current source
+coverage35 is intentional; deploy preflight requires all automated-enabled IDs.
+
+Validation:188 Python tests OK with3 private-asset skips (185 passed), ten Node
+tests pass. Tests cover Community aliases, real pivot math/rotation/mirroring,
+creator/descriptor rejection, withholding provenance, all four menus, callbacks,
+row limits, sharing, ownership and Community scheduled import/restart persistence.
+All five real maps rendered30 distinct nonblank images; previews inspected.
+Logs: .local/pipeline/tests-community-final.log, check-community.log;
+captures/review.json under .local/pipeline/community-review. Original game files,
+CloudSaveManifest, cached saves and other repositories were never changed.
+
+Initial manual AWS deployment succeeded with35 sources/14 ready days, release
+60e9a6f835a29b9039405369, through existing sgl-admin-sso CLI temporary credentials;
+log .local/pipeline/deploy-community.log. Need publish source and verify Actions
+reuse35 sources, then run live import verification. Existing daily plans
+must remain frozen; Community answers enter newly allocated dates beyond the
+fourteen-day buffer. Hosted bot needs source/default catalogue update and restart
+for the new menu; no hosted UI access or live Discord session was available.
+All proprietary saves/prototypes/render images remain ignored/private, not Git.
+
 ## Restored travel connections and bold center axes — 2026-12-04
 
 User clarified routes means the earlier travel connections and requested bolder

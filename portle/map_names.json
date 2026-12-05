@@ -159,6 +159,67 @@
       "id": "MAP_Simulation_Moshpit",
       "name": "Simulation Moshpit",
       "aliases": []
+    },
+    {
+      "id": "MAP_Community_TRJ_7NZ_JDK",
+      "name": "Forest of Fades",
+      "aliases": [
+        "TRJ-7NZ-JDK"
+      ],
+      "category": "Community",
+      "creator": "ICEsmoke",
+      "shareCode": "TRJ-7NZ-JDK"
+    },
+    {
+      "id": "MAP_Community_KNA_WUB_B09",
+      "name": "Halls of Torment",
+      "aliases": [
+        "KNA-WUB-B09"
+      ],
+      "category": "Community",
+      "creator": "ICEsmoke",
+      "shareCode": "KNA-WUB-B09"
+    },
+    {
+      "id": "MAP_Community_Q2Z_CPR_YYD",
+      "name": "Arena of the Dammed",
+      "aliases": [
+        "Q2Z-CPR-YYD",
+        "Arena of the Damned"
+      ],
+      "category": "Community",
+      "creator": "ICEsmoke",
+      "shareCode": "Q2Z-CPR-YYD"
+    },
+    {
+      "id": "MAP_Community_KQN_M1R_YGM",
+      "name": "Planetary Fortress",
+      "aliases": [
+        "KQN-M1R-YGM"
+      ],
+      "category": "Community",
+      "creator": "ICEsmoke",
+      "shareCode": "KQN-M1R-YGM"
+    },
+    {
+      "id": "MAP_Community_Y7Y_MGM_VYG",
+      "name": "Temple of Abaddon",
+      "aliases": [
+        "Y7Y-MGM-VYG",
+        "Template of Abaddon"
+      ],
+      "category": "Community",
+      "creator": "ICEsmoke",
+      "shareCode": "Y7Y-MGM-VYG"
+    },
+    {
+      "id": "MAP_Community_JumpPartySick",
+      "name": "!Jump Party Sick",
+      "aliases": [
+        "Jump Party Sick"
+      ],
+      "category": "Community",
+      "automatedClues": false
     }
   ]
 }

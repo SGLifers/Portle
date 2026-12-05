@@ -15,4 +15,21 @@ provider.Initialize();provider.MappingsContainer = new LocalMappings(mappings);
 provider.SubmitKey(new FGuid(),new FAesKey(File.ReadAllText(Path.Combine(atlas,"data/key.txt")).Trim()));
 provider.Mount();provider.PostMount();
 OodleHelper.Initialize(Path.Combine(atlas,".tools",OperatingSystem.IsWindows()?"oodle-data-shared.dll":"liboodle-data-shared.so"));
+string Resolve(string path) {
+    if (!path.StartsWith('/')) return path;
+    var parts=path.TrimStart('/').Split('/',2);
+    if(parts[0]=="Game") return "PortalWars2/Content/"+parts[1]+".uasset";
+    if(parts[0]=="Engine") return "Engine/Content/"+parts[1]+".uasset";
+    return provider.Files.Keys.Single(k=>k.Contains("/"+parts[0]+"/",StringComparison.OrdinalIgnoreCase)&&k.EndsWith("/Content/"+parts[1]+".uasset",StringComparison.OrdinalIgnoreCase));
+}
+if (args[1] == "--descriptors") {
+    var paths = provider.Files.Keys.Where(k => k.Contains("/AD_",StringComparison.OrdinalIgnoreCase) && k.EndsWith(".uasset",StringComparison.OrdinalIgnoreCase)).Order().ToArray();
+    Directory.CreateDirectory(args[2]);
+    File.WriteAllText(Path.Combine(args[2],"descriptors.json"),Newtonsoft.Json.JsonConvert.SerializeObject(paths));
+    return;
+}
+if (args[1].StartsWith("--community-prototypes=")) {
+    var paths=Newtonsoft.Json.JsonConvert.DeserializeObject<string[]>(File.ReadAllText(args[1][23..]))!;
+    CommunityExporter.Run(provider,paths,args[2],Resolve);return;
+}
 FeatureExporter.Run(provider,args[1],args[2]);

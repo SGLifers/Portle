@@ -513,18 +513,18 @@ class DiscordTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn(message,event.followup.send.call_args.args[0]);event.edit_original_response.assert_not_awaited()
                 self.assertTrue(event.followup.send.call_args.kwargs['ephemeral'])
         self.assertEqual(self.store.get(self.state['id'],'11')['version'],1)
-    async def test_three_categories_cover_full_roster_without_pages_or_spoilers(self):
+    async def test_four_categories_cover_full_roster_without_pages_or_spoilers(self):
         catalog=Catalog.names()
         # Only the roster changes; synthetic geometry remains test-only.
         maps=tuple(dict(m,portals=self.store.catalog.maps[0]['portals']) for m in catalog.maps)
         store=GameStore(Path(self.temp.name)/'categories.db',Catalog(maps,'categories-fixture'))
         state=store.start('11');view=RoundView(store,state)
-        self.assertEqual(list(view.map_selects),['Arena','Simulation','Royale'])
-        self.assertEqual([len(s.options) for s in view.map_selects.values()],[18,6,6])
+        self.assertEqual(list(view.map_selects),['Arena','Simulation','Royale','Community'])
+        self.assertEqual([len(s.options) for s in view.map_selects.values()],[18,6,6,6])
         self.assertEqual([o.value for o in view.royale_select.options],['Drought','Fracture','Glacier','Inferno','Outskirts','Sanctum'])
         all_names=[o.value for s in view.map_selects.values() for o in s.options]
         self.assertEqual(sorted(all_names),sorted(catalog.choices()))
-        self.assertEqual(len(set(all_names)),30)
+        self.assertEqual(len(set(all_names)),36)
         for category,select in view.map_selects.items():
             self.assertTrue(select.placeholder.startswith(category+' —'))
             self.assertTrue(all(not o.default and o.description is None for o in select.options))
@@ -552,7 +552,7 @@ class DiscordTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_empty_categories_are_disabled_and_overfull_custom_category_is_explicit(self):
         view=RoundView(self.store,self.state)
-        for select in [view.simulation_select,view.royale_select]:
+        for select in [view.simulation_select,view.royale_select,view.community_select]:
             self.assertTrue(select.disabled)
             self.assertEqual(len(select.options),1)
             self.assertIn('no maps remaining',select.placeholder)
@@ -573,6 +573,9 @@ class DiscordTests(unittest.IsolatedAsyncioTestCase):
         state=self.store.act(self.state['id'],'11',0,guess=self.state['puzzle']['map']['name']);view=RoundView(self.store,state)
         self.assertTrue(view.arena_select.disabled);self.assertTrue(view.skip_button.disabled)
         self.assertIn('Share results',[getattr(c,'label',None) for c in view.children])
+        self.assertLessEqual(len(view.to_components()),5)
+        self.assertEqual(view.share_results.row,4)
+        self.assertEqual(view.community_select.row,3)
     async def test_manual_board_uses_authored_bytes_and_review_controls(self):
         library=ClueLibrary(Path(self.temp.name)/'clues')
         for i in range(1,7):
@@ -585,6 +588,15 @@ class DiscordTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([o.value for o in view.arena_select.options],manual.catalog.choices())
         self.assertNotIn(state['puzzle']['map']['name'],kwargs['embed'].description)
         self.assertNotIn('footer',kwargs['embed'].to_dict())
+        won=manual.act(state['id'],'11',state['version'],guess=state['puzzle']['map']['name'])
+        finished=RoundView(manual,won)
+        self.assertEqual(len(finished.to_components()),5)
+        self.assertEqual(len(finished.to_components()[-1]['components']),4)
+        self.assertEqual(finished.community_select.row,3)
+        self.assertEqual(finished.share_results.row,4)
+        # The next checks use an independent practice round after validating the
+        # completed daily's four selectors plus shared navigation/share row.
+        state=manual.start('11','practice')
         state=manual.act(state['id'],'11',0,skip=True);view=RoundView(manual,state);event=interaction()
         await view.earlier_button.callback(event)
         self.assertEqual(manual.get(state['id'],'11')['version'],1)

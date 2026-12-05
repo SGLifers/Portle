@@ -8,6 +8,7 @@ import unittest
 from PIL import Image
 from helpers import fixture_catalog
 from portle.clues import ClueLibrary
+from portle.catalog import Catalog
 from portle.game import GameError,public_view
 from portle.pipeline import ClueSync,fetch
 from portle.store import GameStore
@@ -97,3 +98,15 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaises(GameError):ClueSync('http://example','x'*48)
         with self.assertRaises(GameError):ClueSync('https://example','short')
         with self.assertRaises(GameError):fetch('http://example')
+    def test_community_daily_import_retains_category_and_frozen_snapshot(self):
+        self.store.catalog=Catalog.names();item=self.store.catalog.resolve('Forest of Fades')
+        manifest=self.manifest('2026-12-05',map_id=item['id'])
+        manifest['connectionCounts']=[0]*6;manifest['connectionValidation']='withheld-incomplete-collision'
+        self.data['manifests']=[manifest];self.sync.sync(self.store);self.now+=timedelta(days=1)
+        state=self.store.start('11')
+        self.assertEqual(state['puzzle']['map']['category'],'Community')
+        self.assertEqual(state['puzzle']['map']['id'],item['id'])
+        self.assertNotIn(item['id'],json.dumps(public_view(state)))
+        self.assertTrue(self.store.image(state).startswith(b'\x89PNG'))
+        resumed=GameStore(self.store.path,self.store.catalog,clock=lambda:self.now,clues=self.clues,schedule_enabled=True)
+        self.assertEqual(resumed.start('11'),state)

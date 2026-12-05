@@ -57,7 +57,7 @@ def round_embed(state,projection,clue_index=None):
     mode='Daily · '+data['day'] if data['mode']=='daily' else 'Practice'
     manual=data['clueSource']=='manual'
     description=f"{mode} · <@{state['user_id']}>\nClue **{data['turn']}/6** · "+(f"Screenshot **{clue_index or revealed_stage(state)}** of **{revealed_stage(state)}** revealed." if manual else f"**{data['portalCount']}** portals revealed.")
-    if active:description+='\nChoose a map from Arena, Simulation or Royale to submit a guess, or reveal the next clue. Each miss/skip uses one guess.'
+    if active:description+='\nChoose a map from Arena, Simulation, Royale or Community to submit a guess, or reveal the next clue. Each miss/skip uses one guess.'
     else:description+='\n**'+data['answer']+'**\n```\n'+data['share']+'\n```'
     embed=discord.Embed(title=title,description=description,color=0x78E8D1 if data['status']!='lost' else 0xE8B777)
     if data['attempts']:
@@ -216,12 +216,13 @@ class PlayPortleView(discord.ui.View):
         await report_error(interaction,'Could not open your puzzle. Your progress is saved; try Play Portle again or /portle play.')
 
 
-MAP_CATEGORIES=('Arena','Simulation','Royale')
+MAP_CATEGORIES=('Arena','Simulation','Royale','Community')
 ROYALE_MAP_IDS=frozenset({'MAP_Erosion','MAP_Fracture','MAP_Glacier','MAP_Inferno','MAP_Outskirts','MAP_Sanctum'})
 
 
 def map_category(item):
-    # UI classification stays outside snapshots/revisions so daily selection is unchanged.
+    # This selects a menu; existing frozen puzzle snapshots stay authoritative.
+    if item.get('category')=='Community' or item['id'].startswith('MAP_Community_'):return 'Community'
     if item['id'].startswith('MAP_Simulation_'):return 'Simulation'
     return 'Royale' if item['id'] in ROYALE_MAP_IDS else 'Arena'
 
@@ -258,6 +259,7 @@ class RoundView(discord.ui.View):
         self.arena_select=self.map_selects['Arena']
         self.simulation_select=self.map_selects['Simulation']
         self.royale_select=self.map_selects['Royale']
+        self.community_select=self.map_selects['Community']
         self.skip_button.disabled=finished
         self.projection_button.label='Top view' if projection=='iso' else 'Isometric view'
         self.clue_index=clue_index or revealed_stage(state)
@@ -275,7 +277,7 @@ class RoundView(discord.ui.View):
                 await report_error(interaction,ADMIN_ONLY_MESSAGE);return False
         return True
 
-    @discord.ui.button(label='Reveal more / skip',style=discord.ButtonStyle.secondary,row=3)
+    @discord.ui.button(label='Reveal more / skip',style=discord.ButtonStyle.secondary,row=4)
     async def skip_button(self,interaction,button):
         await interaction.response.defer(ephemeral=True,thinking=False)
         try:
@@ -284,21 +286,21 @@ class RoundView(discord.ui.View):
             await show_round(interaction,self.store,state,self.projection,replace=True,announce=True)
         except GameError as exc:await report_error(interaction,str(exc))
 
-    @discord.ui.button(label='Top view',style=discord.ButtonStyle.secondary,row=3)
+    @discord.ui.button(label='Top view',style=discord.ButtonStyle.secondary,row=4)
     async def projection_button(self,interaction,button):
         await interaction.response.defer(ephemeral=True,thinking=False)
         await verify_private_board(interaction,self.owner)
         state=await asyncio.to_thread(self.store.get,self.round_id,interaction.user.id)
         await show_round(interaction,self.store,state,'top' if self.projection=='iso' else 'iso',replace=True)
 
-    @discord.ui.button(label='Earlier clue',style=discord.ButtonStyle.secondary,row=3)
+    @discord.ui.button(label='Earlier clue',style=discord.ButtonStyle.secondary,row=4)
     async def earlier_button(self,interaction,button):
         await interaction.response.defer(ephemeral=True,thinking=False)
         await verify_private_board(interaction,self.owner)
         state=await asyncio.to_thread(self.store.get,self.round_id,interaction.user.id)
         await show_round(interaction,self.store,state,replace=True,clue_index=max(1,self.clue_index-1))
 
-    @discord.ui.button(label='Later clue',style=discord.ButtonStyle.secondary,row=3)
+    @discord.ui.button(label='Later clue',style=discord.ButtonStyle.secondary,row=4)
     async def later_button(self,interaction,button):
         await interaction.response.defer(ephemeral=True,thinking=False)
         await verify_private_board(interaction,self.owner)
@@ -460,7 +462,7 @@ class PortleCommands(app_commands.Group):
         clues=('Six guesses and six manually supplied screenshots. Revisit revealed clues for free.\n' if self.store.clues else 'Six guesses. Clues show 1, 2, 4, 8, 16, then all portals. Top/isometric views are free.\n')
         text=(
             '**PORTLE** — guess the arena from real portal placements.\n'
-            +clues+'Choose a map from the Arena, Simulation or Royale dropdown to submit a guess. Wrong guesses and skips reveal the next clue. Invalid or repeated names are free.\n'
+            +clues+'Choose a map from the Arena, Simulation, Royale or Community dropdown to submit a guess. Wrong guesses and skips reveal the next clue. Invalid or repeated names are free.\n'
             +
             f'Daily resets at midnight **{self.store.zone.key}**; everyone gets the same map with private progress.\n'
             '`/portle play` daily · `/portle practice` admins only · `/portle guess` guess daily · `/portle maps` answer list · `/portle stats` records.\n'

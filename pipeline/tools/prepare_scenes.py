@@ -60,7 +60,7 @@ def scene(report,map_info):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--atlas',type=Path,default=ROOT.parent/'PortalAtlas');p.add_argument('--paks',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
     atlas=a.atlas.resolve();output=a.output.resolve();output.mkdir(parents=True,exist_ok=True)
-    roster=json.loads((ROOT/'portle/map_names.json').read_text())['maps']
+    roster=[m for m in json.loads((ROOT/'portle/map_names.json').read_text())['maps'] if m.get('category')!='Community']
     def feature(mid):return 'MAP_Biome6' if mid=='MAP_Outskirts' else 'MAP_Simulation' if mid.startswith('MAP_Simulation_') else mid
     features=sorted({feature(m['id']) for m in roster})
     dotnet=atlas/'.tools/dotnet/dotnet.exe';project=ROOT/'pipeline/tools/WallExport/WallExport.csproj'

@@ -62,8 +62,8 @@ selection, image rotation or enforced portal-count progression.
 - Optional server announcements: yesterday's map/results daily, plus weekly and
   all-time standings together each Monday, with shared ranks for ties.
 
-The bundled answer roster contains 30 maps, including the six Simulation maps
-and Outskirts. Drought is the displayed name; Dought and Erosion remain accepted
+The bundled answer roster contains 36 maps: 30 official maps and six Community
+maps from [SpinGate](https://github.com/djcowchaser/SpinGate). Drought is the displayed name; Dought and Erosion remain accepted
 aliases. Without the automated pipeline, only published maps enter the puzzle rotation, but the full roster
 remains available for guessing. One ready set is
 sufficient to start. Daily resets at midnight `PORTLE_TIMEZONE` (default `UTC`).
@@ -121,14 +121,23 @@ the existing SQLite database. New configurations begin with the next scheduled
 post. See [scheduled announcements](docs/ANNOUNCEMENTS.md) for scoring, ties,
 closed-period map reveals, catch-up and delivery recovery behavior.
 
-The board has three alphabetical map dropdowns: **Arena** (18 maps),
-**Simulation** (6 maps), and **Royale** (6 maps), in daily and practice. Selecting a
+The board has four alphabetical map dropdowns: **Arena** (18 maps),
+**Simulation** (6 maps), **Royale** (6 maps), and **Community** (6 maps), in daily and practice. Selecting a
 map immediately submits that guess. Already-guessed maps are removed from the
 dropdown. This follows the current round's saved history and resets for new practice rounds. All other
 accepted names remain available, including maps without published clues.
-All three categories are visible without map page controls. Royale contains
+All four categories are visible without map page controls. Royale contains
 Drought, Fracture, Glacier, Inferno, Outskirts and Sanctum. Empty categories remain
-visible but disabled; completed rounds disable all three menus.
+visible but disabled; completed rounds disable all four menus.
+
+Community contains Forest of Fades, Halls of Torment, Arena of the Dammed,
+Planetary Fortress, Temple of Abaddon, and !Jump Party Sick. "Template of Abaddon"
+from SpinGate remains an accepted alias for Temple of Abaddon. Five saved
+ICESmoke maps have automated portal clues. !Jump Party Sick needs its saved map
+or six manually published screenshots before it can be a puzzle; it remains
+available for guessing. Community travel lines are explicitly withheld until
+their runtime construction/collision data is verified. Existing scheduled daily
+answers stay frozen; new maps enter new dates as the rolling buffer advances.
 The optional `/portle guess map_name` command
 still supports autocomplete. Earlier/Later clue buttons revisit unlocked
 screenshots. Private board controls expire after

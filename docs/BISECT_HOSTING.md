@@ -238,12 +238,18 @@ directory. Start with manual file updates until a dedicated sync workflow exists
 
 ### Replacement library with additional map names
 
-The bundled default now includes all 30 answers: the expanded roster's six
-Simulation maps, Drought (formerly displayed as Dought), and Outskirts. No catalog
+The bundled default now includes 36 answers: 30 official maps and six Community
+maps from SpinGate. No catalog
 override is needed for these maps. After updating the code, remove
 `PORTLE_CATALOG` from both `.env` and the panel environment to use this default,
 then restart. Existing clue IDs and player progress remain valid. Outskirts needs
-six published screenshots before it can appear as a puzzle.
+six published screenshots or automated scheduled clues before it can appear as a puzzle.
+
+Update the hosted source and restart to enable the Community dropdown. Four map
+selectors occupy the first four rows, with clue controls and Share results on
+the final row. Keep the existing database and clue library. The default roster
+includes all six Community names; !Jump Party Sick has no local source save yet,
+so it needs a source import or manual screenshots before becoming an answer.
 
 A prepared replacement package may include `data/map_names.json` alongside
 `data/clues/`. To enable answers beyond the bundled roster, set this in `.env`

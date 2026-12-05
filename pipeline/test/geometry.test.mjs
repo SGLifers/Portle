@@ -53,3 +53,12 @@ test('route rendering rejects absent provenance, unknown endpoints, and invalid 
     s=>s.routes.edges[0].path.push([2,0,0]),
   ]){const bad=structuredClone(scene);change(bad);assert.throws(()=>portalConnections(bad,true));}
 });
+
+test('Community saves can explicitly withhold unverified routes but cannot smuggle edges',()=>{
+ const scene={mapId:'MAP_Community_test',nodes:[{id:'A'},{id:'B'}],source:{kind:'community-map-save',root:'MAP_Community_test',saveSha256:'a'.repeat(64),worldSha256:'b'.repeat(64),prototypeSha256:'c'.repeat(64)},routes:{version:1,validation:'withheld-incomplete-collision',reason:'Runtime construction collision unavailable',edges:[]}};
+ assert.deepEqual(portalConnections(scene,true),[]);
+ const hidden=structuredClone(scene);hidden.routes.edges.push({source:'A',target:'B',path:[[0,0,0],[1,0,0]]});assert.throws(()=>portalConnections(hidden,true));
+ const arena=structuredClone(scene);delete arena.source;assert.throws(()=>portalConnections(arena,true));
+ const mislabeled=structuredClone(scene);mislabeled.mapId='MAP_Academy';assert.throws(()=>portalConnections(mislabeled,true));
+ const missingProvenance=structuredClone(scene);delete missingProvenance.source.saveSha256;assert.throws(()=>portalConnections(missingProvenance,true));
+});

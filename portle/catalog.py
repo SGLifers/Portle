@@ -19,6 +19,7 @@ class Catalog:
     def names(cls,path=None):
         data=json.loads(Path(path or Path(__file__).with_name('map_names.json')).read_text())
         maps=tuple({k:m.get(k,[]) if k=='aliases' else m[k] for k in ('id','name','aliases')} for m in data['maps'])
+        maps=tuple(dict(item,**{k:source[k] for k in ('category','creator','shareCode') if k in source}) for item,source in zip(maps,data['maps']))
         if len(maps)<2:raise ValueError('At least two answer names are required')
         names={};ids=set()
         for m in maps:

@@ -55,6 +55,10 @@ terrain, streaming coverage and blocking brushes; they are not measurements of
 live gameplay. Both endpoint portals must be revealed before a connection is
 drawn. Walking/jump estimates, labels and route instructions are omitted.
 `routes.enabled`, `routes.color`, and `routes.opacity` control the overlay.
+Community maps currently carry an explicit `withheld-incomplete-collision`
+status with zero connections: their saved Lab construction/collision behavior
+has not been verified. This exception requires Community save provenance and an
+empty edge list; it cannot enable guessed routes or suppress arena validation.
 
 Push a change under `pipeline/` to `main`. The **Deploy clue renderer** GitHub
 Actions workflow tests and deploys through a repository/branch-restricted OIDC
@@ -139,6 +143,8 @@ two CPUs each, and does not launch or modify the game:
   --output .local/pipeline/scenes
 ../PortalAtlas/.venv/Scripts/python.exe -X utf8 pipeline/tools/prepare_routes.py `
   --paks 'C:/Program Files (x86)/Steam/steamapps/common/Splitgate 2/PortalWars2/Content/Paks'
+../PortalAtlas/.venv/Scripts/python.exe -X utf8 pipeline/tools/prepare_community.py `
+  --paks 'C:/Program Files (x86)/Steam/steamapps/common/Splitgate 2/PortalWars2/Content/Paks'
 ```
 
 The route step reuses Atlas's full collision extraction and graph compiler. It
@@ -147,9 +153,9 @@ to the screenshot scene, and stops on incomplete collision/streaming coverage.
 Large Royale maps take longer. Temporary meshes and collision graphs stay under
 `.local/pipeline/routes`; only portal surfaces and checked connection segments
 enter `.local/pipeline/scenes-routes`, the deployment's default source directory.
-The complete thirty-map index is published only after preparation succeeds;
+The complete thirty-official-map index is published only after preparation succeeds;
 `--maps MAP_Stadium` is for local inspection, not a partial production rollout.
-Deployment rejects incomplete rosters or route-enabled recipes paired with old
+Deployment rejects incomplete automated rosters or route-enabled recipes paired with old
 surface-only scene inputs. Upload new inputs with a manual deployment once;
 subsequent renderer-only updates continue to use `--reuse-scenes` automatically.
 
@@ -158,9 +164,32 @@ otherwise it intentionally reuses prior reports. Review the counts and screensho
 before deploying changed source scenes without `--reuse-scenes`. Use a fresh
 route extraction/compiled cache after changing the pinned reader or source build.
 The bundled
-roster has thirty maps. Initial extraction matches the previously recorded raw
+roster has thirty official maps plus six Community answers. Initial official extraction matches the previously recorded raw
 wall counts; these are authored portal-wall objects, not a verified live-game
 eligibility count.
+
+The Community step reads cached `.bin` ZIP saves from the game's MapCreator
+folder, verifies their names/creator against the roster, and reads `World.cf1047`.
+It resolves portal actor classes and real mesh bounds from installed asset
+descriptors, applies saved quaternion/scale/centimetre transforms, and merges the
+five available ICESmoke scenes into the existing official index. Saved map files,
+CloudSaveManifest, game installation and screenshots are never modified; embedded
+screenshots are not used as geometry input. Use `--maps` for another cache folder,
+or `--refresh-prototypes --paks ...` after updating the pinned reader.
+
+Community sources: Forest of Fades70, Halls of Torment65, Arena of the Dammed57,
+Planetary Fortress56, Temple of Abaddon53 authored portal walls. SpinGate's
+"Template of Abaddon" spelling is accepted as an alias. The UI includes all six
+nonofficial SpinGate maps, including !Jump Party Sick, whose saved data is absent
+locally. That entry explicitly sets `automatedClues:false`; it is guessable but
+cannot become an automated answer until a verified source is imported. Six manual
+screenshots can make it eligible for the published-library workflow. Current
+automated coverage is35 maps; complete guessing roster is36.
+
+Adding sources preserves every existing daily plan and frozen round. New Community
+answers enter newly planned dates beyond the existing fourteen-day buffer. Update
+the hosted bot's source/default catalogue and restart to expose the fourth menu;
+renderer deployment alone cannot update an older bot's answer roster.
 
 ## Local validation
 

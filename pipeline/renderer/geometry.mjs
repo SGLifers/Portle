@@ -37,6 +37,11 @@ export function guideLayout(min,max){
 export function portalConnections(scene,required=false){
   if(!scene.routes){if(required)throw Error('Collision-checked portal routes are missing');return [];}
   const graph=scene.routes,ids=new Set(scene.nodes.map(n=>n.id));
+  // Community saves contain live construction instructions, not the baked
+  // collision graphs used by installed arenas. Explicitly withhold unverified
+  // routes while retaining genuine portal clues; never substitute guessed edges.
+  const community=scene.mapId?.startsWith('MAP_Community_')&&scene.source?.kind==='community-map-save'&&scene.source.root===scene.mapId&&['saveSha256','worldSha256','prototypeSha256'].every(k=>/^[a-f0-9]{64}$/.test(scene.source[k]||''));
+  if(community&&graph.version===1&&graph.validation==='withheld-incomplete-collision'&&Array.isArray(graph.edges)&&graph.edges.length===0&&typeof graph.reason==='string'&&graph.reason.length>0)return [];
   if(graph.version!==1||graph.validation!=='asset-collision-proxy'||!Array.isArray(graph.edges))throw Error('Unverified portal routes');
   for(const edge of graph.edges){
     if(edge.source===edge.target||!ids.has(edge.source)||!ids.has(edge.target)||!Array.isArray(edge.path)||edge.path.length!==2||edge.path.some(p=>!Array.isArray(p)||p.length!==3||p.some(v=>!Number.isFinite(v))))throw Error('Invalid portal connection');

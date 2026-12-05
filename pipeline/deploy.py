@@ -3,6 +3,7 @@ import argparse
 from datetime import datetime,timedelta,timezone
 import hashlib
 import json
+import re
 from pathlib import Path
 import secrets
 import time
@@ -90,11 +91,15 @@ def main():
             if hashlib.sha256(data).hexdigest()!=m['sha256']:raise RuntimeError('Scene checksum mismatch')
             scene=json.loads(data);routes=scene.get('routes',{})
             if scene.get('mapId')!=m['mapId']:raise RuntimeError('Scene identity mismatch')
-            if recipe.get('routes',{}).get('enabled') and (routes.get('version')!=1 or routes.get('validation')!='asset-collision-proxy' or not isinstance(routes.get('edges'),list)):raise RuntimeError('Prepare collision-checked route scenes before deployment')
+            checked=routes.get('validation')=='asset-collision-proxy'
+            origin=scene.get('source',{})
+            community=scene.get('mapId','').startswith('MAP_Community_') and origin.get('kind')=='community-map-save' and origin.get('root')==scene['mapId'] and all(re.fullmatch('[a-f0-9]{64}',origin.get(k,'')) for k in ('saveSha256','worldSha256','prototypeSha256'))
+            withheld=community and routes.get('validation')=='withheld-incomplete-collision' and routes.get('edges')==[] and bool(routes.get('reason'))
+            if recipe.get('routes',{}).get('enabled') and (routes.get('version')!=1 or not (checked or withheld) or not isinstance(routes.get('edges'),list)):raise RuntimeError('Prepare checked route scenes or explicitly withheld Community coverage before deployment')
             key='scenes/'+m['sha256']+'.json';s3.put_object(Bucket=bucket,Key=key,Body=data,ContentType='application/json');maps.append({'mapId':m['mapId'],'key':key,'sha256':m['sha256'],'routeVersion':routes.get('version'),'connections':len(routes.get('edges',[]))})
     if recipe.get('routes',{}).get('enabled') and any(m.get('routeVersion')!=1 for m in maps):raise RuntimeError('Upload route-enabled scenes before reusing this source set')
-    expected={m['id'] for m in json.loads((ROOT/'portle/map_names.json').read_text())['maps']}
-    if len(maps)!=len(expected) or {m['mapId'] for m in maps}!=expected:raise RuntimeError('The source scene set must cover the complete answer roster')
+    expected={m['id'] for m in json.loads((ROOT/'portle/map_names.json').read_text())['maps'] if m.get('automatedClues',True)}
+    if len(maps)!=len(expected) or {m['mapId'] for m in maps}!=expected:raise RuntimeError('The source scene set must cover every answer enabled for automated clues')
     archive=local/'lambda.zip';code_hash=package(archive);code_key='code/'+code_hash+'.zip';s3.upload_file(str(archive),bucket,code_key)
     generation=hashlib.sha256(json.dumps({'recipe':recipe,'maps':maps,'code':code_hash},sort_keys=True).encode()).hexdigest()[:24]
     tomorrow=(datetime.now(ZoneInfo(a.timezone)).date()+timedelta(days=1)).isoformat()
