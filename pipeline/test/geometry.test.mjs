@@ -77,6 +77,12 @@ test('route rendering rejects absent provenance, unknown endpoints, and invalid 
   ]){const bad=structuredClone(scene);change(bad);assert.throws(()=>portalConnections(bad,true));}
 });
 
+test('SG1 checked routes require matching native collision provenance',()=>{
+ const hash='a'.repeat(64),scene={mapId:'MAP_SG1_Stadium',source:{kind:'sg1-installed-map',root:'/Game/Maps/Stadium',executableSha256:hash,exportSha256:hash,collisionExportSha256:hash},nodes:[{id:'A'},{id:'B'}],routes:{version:1,model:'sg1-static-aim-v1',validation:'asset-collision-proxy',collisionExportSha256:hash,edges:[{source:'A',target:'B',path:[[1,0,0],[10,0,0]]}]}};
+ assert.equal(portalConnections(scene,true).length,1);
+ for(const change of [s=>delete s.source.collisionExportSha256,s=>s.routes.collisionExportSha256='b'.repeat(64),s=>s.routes.model='guessed',s=>s.source.root='/Game/Maps/Other']){const bad=structuredClone(scene);change(bad);assert.throws(()=>portalConnections(bad,true),/provenance/);}
+});
+
 test('wall tethers touch both ends without moving checked shots or leaking hidden partners',()=>{
   const nodes=[{id:'A',position:[0,0,0]},{id:'B',position:[10,0,0]},{id:'C',position:[20,0,0]}];
   const edges=[{source:'A',target:'B',path:[[1,0,1],[10,0,0]]},{source:'B',target:'C',path:[[11,0,0],[20,0,1]]}];

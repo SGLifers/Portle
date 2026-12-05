@@ -1,6 +1,6 @@
 import {seededRandom,clueCapturePlan} from './atlas-batch.js';
 import {portalGeometry,viewPoint} from './geometry.mjs';
-import {captureCrop} from './framing.mjs';
+import {captureCrop,captureSequenceCrop,fitCaptureFrame,cameraAtDistance,evaluateCamera} from './framing.mjs';
 
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
@@ -47,6 +47,42 @@ export function portalHasVisibleFace(item,selected,eye){
   }));
 }
 
+function localViewSequence(selected,reference,bounds,recipe,fov){
+  const points=selected.flatMap(item=>item.outline),target=[0,1,2].map(i=>(Math.min(...points.map(p=>p[i]))+Math.max(...points.map(p=>p[i])))/2);
+  target[1]=reference.position[1]+.4;
+  const phase=Math.atan2(reference.position[0]-target[0],reference.position[2]-target[2]);
+  const fitPadding=Math.max(recipe.capturePadding??24,recipe.width*.065+1,recipe.height*.08+1),candidates=[];
+  for(let turn=0;turn<16;turn++)for(const degrees of [0,8,16]){
+    const yaw=phase+turn*Math.PI/8,elevation=degrees*Math.PI/180;
+    const direction=[Math.cos(elevation)*Math.sin(yaw),Math.sin(elevation),Math.cos(elevation)*Math.cos(yaw)];
+    const camera={target,position:target.map((v,i)=>v+direction[i]*10),distance:10,azimuth:yaw,elevation};
+    candidates.push({turn,...fitCaptureFrame(points,camera,recipe.width,recipe.height,fov,fitPadding)});
+  }
+  const radii=[...new Set(candidates.map(c=>c.camera.distance))].sort((a,b)=>a-b);
+  for(const radius of radii){
+    const eligible=new Map();
+    for(const item of candidates){
+      if(item.camera.distance>radius+1e-8)continue;
+      const camera=cameraAtDistance(item.camera,radius);
+      if([0,2].some(i=>camera.position[i]<bounds.min[i]+.5||camera.position[i]>bounds.max[i]-.5)||camera.position[1]<bounds.min[1]+1.6||camera.position[1]>bounds.max[1]-.5)continue;
+      const projections=selected.map(n=>projectedPortal(n.outline,camera,recipe.width/recipe.height,fov,recipe.width,recipe.height));
+      if(projections.some(p=>!p||p.shortSide<12))continue;
+      const sizes=projections.map(p=>p.shortSide).sort((a,b)=>a-b),median=sizes[Math.floor(sizes.length/2)];
+      if(median<24)continue;
+      const quality=evaluateCamera(selected.map(n=>({...n,normal:viewPoint(n.node.normal)})),camera,recipe.width,recipe.height,fov);
+      const previous=eligible.get(item.turn);
+      if(!previous)eligible.set(item.turn,{camera,quality,baseline:quality,median,turn:item.turn});
+      else if(quality.score<previous.quality.score-1e-9)eligible.set(item.turn,{camera,quality,baseline:previous.baseline,median,turn:item.turn});
+    }
+    if(eligible.size<6)continue;
+    const choices=[...eligible.values()].sort((a,b)=>a.quality.score-b.quality.score||a.turn-b.turn).slice(0,6).sort((a,b)=>a.turn-b.turn),cameras=choices.map(c=>c.camera);
+    return {cameras,crop:captureSequenceCrop(points,cameras,recipe.width,recipe.height,fov,recipe.capturePadding??24),median:Math.min(...choices.map(c=>c.median)),
+      cameraMotion:{policy:'six-viewpoints-v1',views:6,sharedDistance:true,sharedFov:true},
+      cameraQuality:{policy:'local-readability-sequence-v1',candidateCount:candidates.length,stages:choices.map(c=>({baseline:c.baseline,selected:c.quality}))}};
+  }
+  return null;
+}
+
 export function localCapturePlan(scene,recipe,seed){
   const settings=recipe.localViews,aspect=recipe.width/recipe.height,fov=settings.fov??60;
   const minimum=settings.minimumWalls??9,maximum=settings.maximumWalls??36,radius=settings.radius??35;
@@ -90,14 +126,18 @@ export function localCapturePlan(scene,recipe,seed){
   let best;
   for(const choice of choices){
     const selected=choice.selected.filter(item=>portalHasVisibleFace(item,choice.selected,choice.camera.position));
-    if(selected.length>=minimum){const sizes=selected.map(n=>n.projection.shortSide).sort((a,b)=>a-b),median=sizes[Math.floor(sizes.length/2)];if(median>=24){best={...choice,selected,median};break;}}
+    if(selected.length>=minimum){const sizes=selected.map(n=>n.projection.shortSide).sort((a,b)=>a-b),median=sizes[Math.floor(sizes.length/2)];if(median>=24){
+      const sequence=recipe.cameraSelection==='readability-sequence-v1'?localViewSequence(selected,choice.camera,{min,max},recipe,fov):null;
+      if(recipe.cameraSelection==='readability-sequence-v1'&&!sequence)continue;
+      best={...choice,selected,median:sequence?.median??median,sequence};break;
+    }}
   }
   if(!best)throw Error('No readable local portal perspective found');
   const wallIds=best.selected.map(n=>n.node.id);
   const plan=clueCapturePlan({seed,mapId:scene.mapId,wallIds,box:{min,max},aspect,fov,minimum:recipe.minimum||4,fixedCamera:true,cumulative:true,distribution:recipe.distribution||'progressive'});
-  // A fixed perspective gives each reveal context; the day seed chooses a new
-  // local area/viewpoint. The final clue still shows this area, not the map.
-  for(const clue of plan.clues)clue.camera=best.camera;
-  const crop=captureCrop(best.selected.flatMap(item=>item.outline),best.camera,recipe.width,recipe.height,fov,recipe.capturePadding??24);
-  return {...plan,fov,crop,wallCount:wallIds.length,sceneWallCount:scene.nodes.length,framing:'local-perspective',medianPortalPixels:best.median};
+  // Keep one local area throughout the six viewpoints. Hidden selected walls
+  // contribute to the shared fit and crop, so reveals never change the zoom.
+  for(let i=0;i<6;i++)plan.clues[i].camera=best.sequence?.cameras[i]??best.camera;
+  const crop=best.sequence?.crop??captureCrop(best.selected.flatMap(item=>item.outline),best.camera,recipe.width,recipe.height,fov,recipe.capturePadding??24);
+  return {...plan,fov,crop,wallCount:wallIds.length,sceneWallCount:scene.nodes.length,framing:'local-perspective',medianPortalPixels:best.median,...(best.sequence?{cameraMotion:best.sequence.cameraMotion,cameraQuality:best.sequence.cameraQuality}:{})};
 }

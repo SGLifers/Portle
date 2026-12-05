@@ -30,6 +30,10 @@ test('manifest rejects incomplete clues, wrong generations and unsafe object key
  const stats={score:1,maxOverlap:.2,overlapBurden:.1,overlapPairs:2,severeOverlapPairs:0,edgeOnPenalty:0,thinWallPenalty:0,unreadableWalls:0};
  const quality={...m,framing:'whole-map',cameraQuality:{policy:'readability-v1',candidateCount:57,baseline:stats,selected:{...stats,score:.9}}};
  validateManifest(quality,m.day,config);
+ const motion={policy:'six-viewpoints-v1',views:6,sharedDistance:true,sharedFov:true};
+ const sequence={...m,framing:'whole-map',cameraMotion:motion,cameraQuality:{policy:'readability-sequence-v1',candidateCount:91,stages:Array.from({length:6},()=>({baseline:stats,selected:{...stats,score:.9}}))}};
+ validateManifest(sequence,m.day,config);
+ for(const edit of [s=>s.cameraMotion.views=5,s=>s.cameraMotion.sharedDistance=false,s=>delete s.cameraMotion,s=>s.cameraQuality.stages.pop(),s=>s.cameraQuality.stages[5].selected.score=5,s=>s.cameraQuality.candidateCount=57]){const bad=structuredClone(sequence);edit(bad);assert.throws(()=>validateManifest(bad,m.day,config));}
  for(const edit of [q=>q.candidateCount=0,q=>q.policy='random',q=>q.selected.score=2,q=>q.selected.maxOverlap=2,q=>q.selected.unreadableWalls=25,q=>q.selected.overlapPairs=-1,q=>q.selected.severeOverlapPairs=3]){const bad=structuredClone(quality);edit(bad.cameraQuality);assert.throws(()=>validateManifest(bad,m.day,config));}
  validateManifest({...m,connectionCounts:[0,0,1,4,8,12]},m.day,config);
  const display={...m,connectionCounts:[0,0,1,4,8,12],displayConnectionCounts:[0,0,1,3,5,8],connectionDisplay:'one-per-wall-pair'};
@@ -40,6 +44,7 @@ test('manifest rejects incomplete clues, wrong generations and unsafe object key
  for(const bad of [{...display,displayConnectionCounts:[0,0,2,3,5,8]},{...display,displayConnectionCounts:[0,0,1,0,5,8]},{...display,displayConnectionCounts:[0,1]},{...display,connectionCounts:undefined},{...display,connectionDisplay:'all-links'},{...display,connectionDisplay:undefined},{...display,displayConnectionCounts:undefined}])assert.throws(()=>validateManifest(bad,m.day,config));
  const local={...m,framing:'local-perspective',sceneWallCount:500,medianPortalPixels:40};
  validateManifest(local,m.day,config);
+ validateManifest({...local,cameraMotion:motion,cameraQuality:{...sequence.cameraQuality,policy:'local-readability-sequence-v1',candidateCount:48}},m.day,config);
  for(const bad of [{...local,sceneWallCount:24},{...local,sceneWallCount:undefined},{...local,medianPortalPixels:5},{...local,framing:'invented'}])assert.throws(()=>validateManifest(bad,m.day,config));
  for(const bad of [{...m,generation:'old'},{...m,images:m.images.slice(1)},{...m,images:m.images.map(i=>({...i,key:'../secret'}))},{...m,counts:[4,8,12,16,20,23]},{...m,connectionCounts:[0,2,1,4,8,12]},{...m,connectionCounts:[0,1]}])assert.throws(()=>validateManifest(bad,m.day,config));
 });

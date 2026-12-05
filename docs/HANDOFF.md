@@ -1,5 +1,93 @@
 # Portle handoff — 2026-11-03
 
+## Six viewpoints and checked SG1 aim routes — 2026-12-05, NOT DEPLOYED
+
+User approved both restoring rotation between clues and preparing SG1 collision
+routes. AWS SSO for sgl-admin-sso expired; user explicitly said they cannot refresh
+it and to finish everything possible without deployment. Respect that deferral.
+No AWS mutation, live bot action, game/Steam launch or Atlas source change was
+performed. Live remains the previously deployed v11 release below. Do not push
+these pipeline changes to main yet: its push workflow automatically deploys.
+Work is saved on codex/sg1-routes-rotating-clues for later release.
+
+Recipe atlas-framed-v12 uses cameraSelection=readability-sequence-v1 and
+fixedCamera=false. Whole-map plans evaluate91 candidates across six yaw sectors,
+then select six directions at one shared target, radial distance and FOV. One
+union crop includes every hidden/revealed wall in all six views. Quality is
+optimized per sector at that common distance; baseline is that sector's initial
+selection at the same scale, not v11's single best view. Whole-map source geometry,
+wall sets and seeded reveal order remain unchanged. Royale selects six readable
+near-level directions from48 candidates inside source map bounds, with one common
+zoom/crop and at least9 selected walls. Its local area can change when the former
+area cannot support six views. All selected walls must pass framing/size checks
+in all six poses. These are portal-only camera positions, not verified player
+positions. Existing2x output, bold axes, colors, no floor grid/compass, deduplication
+and dashed wall tethers remain. Private cameraMotion/cameraQuality metadata is
+validated and propagated into manifests, with old v11 sets still supported.
+
+SG1Export now supports collision and collision-config for the same pinned UE4.27
+installation. Reads always-loaded placed static components, instance transforms,
+native brush/BSP collision, heightfields, spline-deformed convexes and skeletal
+reference-pose physics bodies. Links existing read-only Atlas reader helpers.
+Config extraction preserves the complete native collision profile sections and
+file hashes. The compiler prepare_sg1_routes.py verifies the original portal
+geometry/export checksums and active level coverage; native PortalLauncher is
+ECC_GameTraceChannel12. It honors profile edits/redirects, query enablement,
+actor settings, mesh defaults and component channel overrides. Unknown profiles
+block conservatively; hidden-in-game alone never removes collision. Native
+engine preview/effect components and spawn markers are excluded explicitly.
+Unsupported collidable primitives and unusable geometry fail preparation.
+Convexes without indices, primitive shapes and spline convexes use conservative
+bounds; stripped collision LODs/non-finite cooked convexes use readable render
+bounds and are recorded. Runtime scripts/animation and optional mode levels are
+outside this static/reference-pose model. Do not claim verified movement, authored
+portal pairings, exact game physics or that missing edges prove inaccessibility.
+
+infer_edges tests one front-side eye per source and each eligible target center,
+uses the native portal query BVH, and excludes only the two exact portal root
+components. Stored paths preserve the tested eye-to-center ray. SG1 graph model
+sg1-static-aim-v1 requires matching collisionExportSha256 in graph and source;
+renderer and deployer reject missing/mismatched provenance. Community still
+withholds unverified routes. Old explicitly withheld SG1 sources remain readable
+for frozen releases, but v12 deployment refuses to reuse the old withheld set.
+
+All22 SG1 exports completed with zero extraction errors. Prepared22 checked
+scenes:1514 unchanged portal faces,37979 tested directed candidates,36189 blocked,
+1790 retained rays /1038 unordered displayed pairs, every map has connections.
+Repeating the final compiler for all22 reproduced identical content hashes for
+every scene; SG2/Community sources remain unchanged. Ignored private outputs:
+.local/pipeline/sg1/collision/{MAP_*.json,config.json,meshes/*}, routes.log,
+routes-repeat.log, route-repeat-baseline.json; updated scenes-routes/index.json.
+Never commit source assets, keys or these native reports.
+
+Validation:33 Node tests pass;206 Python tests run successfully (3 skipped).
+Native C# reader builds with zero errors (existing dependency/native-build
+warnings remain).171 deterministic planner checks cover three seeds on every57
+map: six unique poses, one radius/crop, all hidden selected walls padded, no
+per-stage aggregate score regression. Whole-map reveals remain unchanged;
+Royale area selection is intentionally allowed to change. All57 maps rendered
+342 distinct nonblank2x PNGs; all stage route/raw-pair counts and manifests
+validated, fixed dimensions within each set; largest PNG452350 bytes.
+.local/pipeline/rotation-review/review.json indexes them. Visually inspected
+SG1-Stadium-six-clues.png and SG2-Fracture-six-clues.png in that directory.
+.local/pipeline/check-rotation-{seeds,render,render-sg2,render-sg1}.mjs and logs
+retain private validation helpers. rotation-offline-playback.json records actual
+import and six-turn playback of all342 images through ClueSync/GameStore in
+temporary storage. Decoded pixels/dimensions match the rendered originals (PNG
+normalization changes encoded hashes). Restart, outage retention, metadata privacy
+and unchanged manual drafts pass. No network request or production health ACK.
+
+Later release, after the user resumes deployment and refreshes SSO: first run
+python pipeline/deploy.py --profile sgl-admin-sso WITHOUT --reuse-scenes using the
+prepared private57-map scene set, then verify the ready buffer and disposable
+actual live import/playback. This must upload the new22 SG1 scenes and set each
+config map's routeModel; CI --reuse-scenes refuses the old set. Do not run
+prepare_sg1.py alone immediately before deployment: it restores explicit withheld
+graphs; follow it with prepare_sg1_routes.py if rebuilding native portal scenes.
+Frozen current/played puzzles must remain unchanged. Only after the source upload
+may subsequent CI recipe deployments reuse scenes. No live v12 validation has
+been performed. See docs/AUTOMATED_CLUES.md for the extraction/release commands.
+
 ## Whole-map camera readability search — 2026-12-04
 
 User approved improving the overlapping Stadium preview. Read-only source/projection

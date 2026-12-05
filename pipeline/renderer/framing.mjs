@@ -32,11 +32,60 @@ export function projectCapturePoints(points,camera,width,height,fov){
 export function captureCrop(points,camera,width,height,fov,padding=24){
   if(!points.length||points.some(p=>p.length!==3||p.some(v=>!Number.isFinite(v)))||![width,height,fov,padding].every(Number.isFinite)||width<=0||height<=0||fov<=0||fov>=180||padding<4||padding>=Math.min(width,height)/4)throw Error('Invalid capture framing');
   const projected=projectCapturePoints(points,camera,width,height,fov);
+  return projectedCrop(projected,width,height,padding);
+}
+
+function projectedCrop(projected,width,height,padding){
   const min=[0,1].map(axis=>Math.min(...projected.map(p=>p[axis]))),max=[0,1].map(axis=>Math.max(...projected.map(p=>p[axis])));
   if(min[0]<padding-1e-5||min[1]<padding-1e-5||max[0]>width-padding+1e-5||max[1]>height-padding+1e-5)throw Error('Portal outside padded capture frame');
   const left=Math.max(0,Math.floor(min[0]-padding+1e-7)),top=Math.max(0,Math.floor(min[1]-padding+1e-7));
   const right=Math.min(width,Math.ceil(max[0]+padding-1e-7)),bottom=Math.min(height,Math.ceil(max[1]+padding-1e-7));
   return {x:left,y:top,width:right-left,height:bottom-top};
+}
+
+export function captureSequenceCrop(points,cameras,width,height,fov,padding=24){
+  if(!points.length||points.some(p=>p.length!==3||p.some(v=>!Number.isFinite(v)))||cameras.length!==6||![width,height,fov,padding].every(Number.isFinite)||width<=0||height<=0||fov<=0||fov>=180||padding<4||padding>=Math.min(width,height)/4)throw Error('Invalid capture sequence');
+  return projectedCrop(cameras.flatMap(camera=>projectCapturePoints(points,camera,width,height,fov)),width,height,padding);
+}
+
+export function evaluateCamera(walls,camera,width,height,fov){
+  return layoutQuality(walls.map(wall=>({polygon:projectCapturePoints(wall.outline,camera,width,height,fov),faceCosine:Math.min(1,Math.abs(dot(unit(wall.normal),unit(sub(camera.position,wall.center)))))})));
+}
+
+export function cameraAtDistance(camera,distance){
+  const back=unit(sub(camera.position,camera.target));
+  return {...camera,distance,position:camera.target.map((v,i)=>v+back[i]*distance)};
+}
+
+function wholeMapViewSequence(walls,points,first,recipe,fov,padding){
+  const candidates=[],target=first.target;
+  const add=(azimuth,elevation,sector)=>{
+    const direction=[Math.cos(elevation)*Math.sin(azimuth),Math.sin(elevation),Math.cos(elevation)*Math.cos(azimuth)];
+    const pose={...first,azimuth,elevation,position:target.map((v,i)=>v+direction[i]*first.distance)};
+    const frame=fitCaptureFrame(points,pose,recipe.width,recipe.height,fov,padding);
+    candidates.push({...frame,sector,quality:evaluateCamera(walls,frame.camera,recipe.width,recipe.height,fov)});
+  };
+  add(first.azimuth,first.elevation,0);
+  // Six directional sectors, with a >=20-degree yaw gap even at their edges.
+  for(let sector=0;sector<6;sector++)for(const turn of [-20,-10,0,10,20])for(const rise of [35,50,65])add(first.azimuth+(sector*60+turn)*Math.PI/180,rise*Math.PI/180,sector);
+  const groups=Array.from({length:6},(_,i)=>candidates.filter(c=>c.sector===i));
+  const initial=groups.map(group=>group.reduce((a,b)=>b.quality.score<a.quality.score-1e-9?b:a));
+  const distance=Math.max(...initial.map(c=>c.camera.distance));
+  // Re-score at one common radius: independent per-view fitting would zoom.
+  const selected=groups.map((group,i)=>{
+    const reference=cameraAtDistance(initial[i].camera,distance),baseline=evaluateCamera(walls,reference,recipe.width,recipe.height,fov);
+    let best={camera:reference,quality:baseline};
+    for(const item of group){
+      if(item.camera.distance>distance+1e-8)continue;
+      const camera=cameraAtDistance(item.camera,distance),quality=evaluateCamera(walls,camera,recipe.width,recipe.height,fov);
+      if(quality.score<best.quality.score-1e-9)best={camera,quality};
+    }
+    return {...best,baseline};
+  });
+  const cameras=selected.map(c=>c.camera);
+  return {cameras,crop:captureSequenceCrop(points,cameras,recipe.width,recipe.height,fov,padding),
+    cameraMotion:{policy:'six-viewpoints-v1',views:6,sharedDistance:true,sharedFov:true},
+    cameraQuality:{policy:'readability-sequence-v1',candidateCount:candidates.length,stages:selected.map(c=>({baseline:c.baseline,selected:c.quality}))}};
 }
 
 export function fitCaptureFrame(points,pose,width,height,fov,padding=24){
@@ -61,6 +110,13 @@ export function wholeMapCapturePlan(scene,recipe,seed){
   const fov=recipe.fov||47;
   const plan=clueCapturePlan({seed,mapId:scene.mapId,wallIds:scene.nodes.map(n=>n.id),box,aspect:recipe.width/recipe.height,fov,distribution:recipe.distribution||'progressive',fixedCamera:true,cumulative:true,minimum:recipe.minimum||4});
   const padding=recipe.capturePadding??recipe.wholeMapPadding??24;
+  if(recipe.cameraSelection==='readability-sequence-v1'){
+    const walls=scene.nodes.map(node=>({outline:portalGeometry(node).outline,center:viewPoint(node.position),normal:viewPoint(node.normal)}));
+    const sequence=wholeMapViewSequence(walls,points,plan.clues[0].camera,recipe,fov,padding);
+    for(let i=0;i<6;i++)plan.clues[i].camera=sequence.cameras[i];
+    const {cameras,...metadata}=sequence;
+    return {...plan,...metadata};
+  }
   let frame=fitCaptureFrame(points,plan.clues[0].camera,recipe.width,recipe.height,fov,padding),cameraQuality;
   if(recipe.cameraSelection!==undefined&&recipe.cameraSelection!=='readability-v1')throw Error('Unsupported camera selection');
   if(recipe.cameraSelection==='readability-v1'){

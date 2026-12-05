@@ -66,7 +66,7 @@ window.prepare=(scene,settings,seed)=>{
   gizmo=recipe.axes?orientationGizmo():null;gizmoCamera=new THREE.OrthographicCamera(-1.4,1.4,1.4,-1.4,.1,10);
   const wallCount=plan.wallCount||scene.nodes.length;
   const counts=plan.clues.map(c=>c.walls.length);if(counts.length!==6||counts[5]!==wallCount||counts.some((n,i)=>i&&(plan.framing?n<=counts[i-1]:n<counts[i-1])))throw Error('Incomplete clue coverage');
-  return {counts,wallCount,sceneWallCount:scene.nodes.length,framing:plan.framing||'whole-map',medianPortalPixels:plan.medianPortalPixels,crop:plan.crop,...(plan.cameraQuality?{cameraQuality:plan.cameraQuality}:{}),captureScale:capture.scale,floorGrid:!!recipe.grid?.enabled&&recipe.grid.lines!==false,connectionCounts:plan.clues.map(c=>visibleConnections(connections,new Set(c.walls)).length),displayConnectionCounts:plan.clues.map(c=>displayConnections(connections,new Set(c.walls)).length),connectionDisplay:'one-per-wall-pair',...(recipe.routes?.tethers?{connectionAnchors:'dashed-wall-tethers'}:{})};
+  return {counts,wallCount,sceneWallCount:scene.nodes.length,framing:plan.framing||'whole-map',medianPortalPixels:plan.medianPortalPixels,crop:plan.crop,...(plan.cameraQuality?{cameraQuality:plan.cameraQuality}:{}),...(plan.cameraMotion?{cameraMotion:plan.cameraMotion}:{}),captureScale:capture.scale,floorGrid:!!recipe.grid?.enabled&&recipe.grid.lines!==false,connectionCounts:plan.clues.map(c=>visibleConnections(connections,new Set(c.walls)).length),displayConnectionCounts:plan.clues.map(c=>displayConnections(connections,new Set(c.walls)).length),connectionDisplay:'one-per-wall-pair',...(recipe.routes?.tethers?{connectionAnchors:'dashed-wall-tethers'}:{})};
 };
 window.renderClue=stage=>{
   const clue=plan.clues[stage],visible=new Set(clue.walls);

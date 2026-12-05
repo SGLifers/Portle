@@ -64,6 +64,7 @@ test('2x output preserves the exact logical camera, crop and reveals',()=>{
 test('active capture recipe doubles output, removes the floor grid and preserves axes and Royale views',()=>{
   const recipe=JSON.parse(fs.readFileSync(new URL('../recipe.json',import.meta.url)));
   assert.equal(recipe.axes,false);assert.equal(recipe.capturePadding,24);
+  assert.equal(recipe.fixedCamera,false);assert.equal(recipe.cameraSelection,'readability-sequence-v1');
   assert.equal(recipe.captureScale,2);assert.equal(recipe.grid.lines,false);
   assert.equal(recipe.grid.enabled,true);assert.equal(recipe.grid.axisWidth,3.5);assert.equal(recipe.routes.width,1);
   assert.equal(localViewEnabled('MAP_Outskirts',recipe.localViews),true);

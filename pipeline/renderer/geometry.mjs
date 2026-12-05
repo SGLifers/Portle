@@ -44,6 +44,7 @@ export function portalConnections(scene,required=false){
   const sg1=scene.mapId?.startsWith('MAP_SG1_')&&scene.source?.kind==='sg1-installed-map'&&scene.source.root==='/Game/Maps/'+scene.mapId.slice(8)&&['executableSha256','exportSha256'].every(k=>/^[a-f0-9]{64}$/.test(scene.source[k]||''));
   if((community||sg1)&&graph.version===1&&graph.validation==='withheld-incomplete-collision'&&Array.isArray(graph.edges)&&graph.edges.length===0&&typeof graph.reason==='string'&&graph.reason.length>0)return [];
   if(graph.version!==1||graph.validation!=='asset-collision-proxy'||!Array.isArray(graph.edges))throw Error('Unverified portal routes');
+  if(scene.mapId?.startsWith('MAP_SG1_')&&(!sg1||graph.model!=='sg1-static-aim-v1'||!/^[a-f0-9]{64}$/.test(scene.source.collisionExportSha256||'')||graph.collisionExportSha256!==scene.source.collisionExportSha256))throw Error('Unverified SG1 collision provenance');
   for(const edge of graph.edges){
     if(edge.source===edge.target||!ids.has(edge.source)||!ids.has(edge.target)||!Array.isArray(edge.path)||edge.path.length!==2||edge.path.some(p=>!Array.isArray(p)||p.length!==3||p.some(v=>!Number.isFinite(v))))throw Error('Invalid portal connection');
   }

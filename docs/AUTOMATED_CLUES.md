@@ -299,6 +299,27 @@ renderer deployment alone cannot update an older bot's answer roster.
 
 ### Splitgate 1 sources
 
+`atlas-framed-v12` restores six changing viewpoints in every category. Whole-map
+clues search91 candidate poses across six directional sectors. The six selected
+poses share one target, distance, field of view and union crop, fitted using all
+walls including hidden ones. Each sector is optimized for projected readability
+at that common distance. The quality baseline is that sector's initially chosen
+pose at the same distance; it is not a promise to match v11's single best view.
+
+Royale retains a small selected area and chooses six readable directions inside
+the map bounds from48 near-level poses. All six share one distance and crop.
+Every selected wall must meet the existing framing/size thresholds in every
+view. The area may change when the prior area cannot support six suitable views;
+the planner fails if no suitable sequence exists. These camera positions remain
+portal-only perspectives, not verified player positions. All other categories
+retain their complete wall sets and seeded reveal order. Resolution, axes,
+colors, route/tether styling and the removed floor grid are unchanged.
+
+Private `cameraMotion` records `six-viewpoints-v1`; `cameraQuality` records six
+baseline/selected metric pairs under `readability-sequence-v1` or
+`local-readability-sequence-v1`. Validators retain v11 compatibility for frozen
+puzzles. Each selected score must be no worse than its own same-scale baseline.
+
 The local SG1 installation is read-only. `pipeline/tools/SG1Export` uses the
 existing pinned CUE4Parse/.NET checkout with `GAME_UE4_27` for the installed
 build. Its executable SHA-256 is pinned in the exporter and `prepare_sg1.py`;
@@ -327,14 +348,42 @@ not used as a substitute for source normals. The conversion applies streamed
 transforms and centimetres once, and merges scenes without replacing SG2 or
 Community sources. Source reports, meshes, keys and images stay private.
 
-SG1 uses explicit `withheld-incomplete-collision` metadata and zero travel
-connections. Its exception requires the SG1 namespace, exact matching source
-root, executable/export checksums, a reason and empty edges; it cannot suppress
-SG2 collision checks or introduce guessed connections. A source upload without
-`--reuse-scenes` is required once after adding maps. Subsequent CI releases can
-reuse the57 sources. Existing daily plans and played puzzles remain frozen;
-SG1 enters newly allocated dates as the rolling buffer advances. The hosted bot
-needs a source update/restart for its SG1 answer roster and map-group button.
+SG1 source preparation now additionally extracts the always-loaded environment
+collision and the native `PortalLauncher` trace profile. Run these after the
+portal export/preparation above, with the same private key and installed build:
+
+```powershell
+../PortalAtlas/.tools/dotnet/dotnet.exe pipeline/tools/SG1Export/bin/Release/net10.0/SG1Export.dll 'C:/Program Files (x86)/Steam/steamapps/common/Splitgate/PortalWars/Content/Paks' ../PortalAtlas .local/pipeline/sg1 collision-config
+../PortalAtlas/.tools/dotnet/dotnet.exe pipeline/tools/SG1Export/bin/Release/net10.0/SG1Export.dll 'C:/Program Files (x86)/Steam/steamapps/common/Splitgate/PortalWars/Content/Paks' ../PortalAtlas .local/pipeline/sg1 collision
+../PortalAtlas/.venv/Scripts/python.exe pipeline/tools/prepare_sg1_routes.py --atlas ../PortalAtlas
+```
+
+Keep these offline processes within the four-CPU limit. The compiler verifies the
+original portal geometry, active level dependencies, build/config provenance,
+component ownership and exported geometry checksums. It tests front-side eye to
+target-center rays against static mesh, brush, landscape and reference-pose
+skeletal proxies using native collision profiles and component overrides. Only
+the two portal root components are excluded for each test. Unknown query profiles
+conservatively block; hidden-in-game geometry is still considered. Engine preview
+shapes/effects and spawn markers are excluded explicitly. Spline convexes use
+native deformation and conservative bounds. Stripped collision LODs or unreadable
+convexes use recorded render bounds where readable render geometry exists;
+unusable geometry/unsupported collidable primitives fail preparation.
+
+These are **inferred static aim connections**, not authored portal pairs or
+verified player travel. Runtime scripts, animation and optional mode levels are
+outside the model. A missing edge does not establish that a wall is unreachable.
+The model is `sg1-static-aim-v1`, with matching collision checksums required in
+source and graph metadata. Original checked rays are preserved; display still
+uses one ray per unordered pair and separate dashed wall tethers. Community
+sources continue to withhold unverified routes.
+
+Old SG1 sources with explicit `withheld-incomplete-collision` remain readable for
+frozen releases. Deploying v12 requires the newly checked SG1 source set: run
+`pipeline/deploy.py --profile sgl-admin-sso` **without `--reuse-scenes`** after
+source preparation. CI refuses to publish v12 against the old withheld source
+set. Subsequent source-free recipe releases can reuse the uploaded sources.
+Existing played puzzles and today's frozen puzzle remain unchanged.
 
 ## Local validation
 

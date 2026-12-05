@@ -47,6 +47,24 @@ test('day seed reproduces the same view and varies future areas without mutating
   assert.ok(views.size>1);assert.deepEqual(scene,before);
 });
 
+test('local clues rotate six times at a shared zoom while every selected wall stays framed',()=>{
+  const scene=fixture(),rotating={...recipe,cameraSelection:'readability-sequence-v1'},plan=localCapturePlan(scene,rotating,'rotation-test');
+  assert.equal(new Set(plan.clues.map(c=>JSON.stringify(c.camera.position))).size,6);
+  assert.equal(new Set(plan.clues.map(c=>c.camera.distance)).size,1);
+  assert.equal(plan.cameraMotion.views,6);assert.equal(plan.cameraQuality.candidateCount,48);
+  const all=plan.clues[5].walls.map(id=>scene.nodes.find(n=>n.id===id));
+  for(const clue of plan.clues){
+    for(const node of all){
+      const projection=projectedPortal(portalGeometry(node).outline,clue.camera,1.6,60,1280,800);
+      assert.ok(projection&&projection.shortSide>=12);
+    }
+    assert.ok(clue.camera.position[0]>-30&&clue.camera.position[0]<30);
+    assert.ok(clue.camera.position[2]>-21.5&&clue.camera.position[2]<21.5);
+  }
+  assert.deepEqual(localCapturePlan(scene,{...rotating,captureScale:2},'rotation-test'),plan);
+  assert.ok(plan.wallCount>=9&&plan.wallCount<scene.nodes.length*.8);
+});
+
 test('local viewpoint crop includes unrevealed selected walls without moving the camera',()=>{
   const scene=fixture(),normal=localCapturePlan(scene,{...recipe,capturePadding:24},'local-crop'),small=localCapturePlan(scene,{...recipe,capturePadding:12},'local-crop');
   assert.deepEqual(normal.clues.map(c=>c.camera),small.clues.map(c=>c.camera));
