@@ -31,7 +31,19 @@ seeds per local map passed planning (288 plans). Local sample counts9-20, median
 portal short sides36-96px. Stadium, Outskirts and Sanctum previews visually
 inspected. Logs/tests/captures under .local/pipeline/check-local-views.log,
 tests-local-views.log and local-views-review/review.json; proprietary data private.
-Source publication and automatic AWS deployment pending at this milestone.
+Sourcec070ce4 published to main. Automatic AWS deployment passed:
+https://github.com/SGLifers/Portle/actions/runs/47456100817
+Release023c4f8aa525ad0875387f68 reused35 source scenes and rendered14/14 future
+days. Live check confirmed9 local views in that buffer with the other maps using
+whole-map framing. Actual Linux Lambda preview downloaded/checksum verified and
+visually inspected: live-local-first.png/live-local-final.png under .local/pipeline.
+The Royale sample shows19 of591 source portals at47px median short-side size.
+Full import verification passed authentication,14 days/84 playable images,
+1019 rendered connections, restart and outage retention. Dead letters empty.
+Logs: verify-live-local.log and verify-live-local-views.log. Disposable validation
+suppressed production health acknowledgement; no hosted Discord session was used.
+Bot's existing optional sync receives future updates without restarting; actual
+host activation/timezone/alert recipient remain separate unresolved items below.
 
 ## SpinGate Community maps — 2026-12-04
 
