@@ -90,11 +90,20 @@ quality measurement. These are renderer metadata and do not appear on a player's
 unsolved board. Started puzzles and today's frozen cloud set retain their images.
 
 Portal visibility checks run before guides or route overlays are drawn, so they
-cannot conceal a blank clue. Lavender travel connections restore Atlas's directed
-portal placement overlay. Connections are checked against asset collision proxies,
+cannot conceal a blank clue. Lavender lines display Atlas's directed aim/placement
+opportunities: one sampled eye position near each supported wall face aiming at
+another wall's centre. Opposite directions and face variants are currently drawn
+as separate traces, without arrows. These are an incomplete inference model;
+they do not establish actual linked portal pairs or complete gameplay travel.
+Candidate rays are checked against asset collision proxies,
 terrain, streaming coverage and blocking brushes; they are not measurements of
 live gameplay. Both endpoint portals must be revealed before a connection is
 drawn. Walking/jump estimates, labels and route instructions are omitted.
+A missing line is not proof that a wall cannot participate in a route: its other
+endpoint may be unrevealed, the sampled shot may fail while other placements work,
+or the entire category's collision validation may be withheld. Static proxy
+checks have not been validated against a live game. Rendering checks and counts
+confirm consistency with this model, not completeness or gameplay correctness.
 `routes.enabled`, `routes.color`, and `routes.opacity` control the overlay.
 Community maps currently carry an explicit `withheld-incomplete-collision`
 status with zero connections: their saved Lab construction/collision behavior

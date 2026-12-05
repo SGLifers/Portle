@@ -1,5 +1,45 @@
 # Portle handoff — 2026-11-03
 
+## Route correctness audit — 2026-12-04
+
+User questioned missing lines and multiple traces between the same walls.
+Audited existing graphs/renderer read-only; no runtime, scene, release, player
+data, game installation or other repository files changed. Full report/log in
+ignored .local/pipeline/route-audit.json and route-audit.log.
+
+The overlay copies Atlas's sampled aim/placement rays (eye near source face to
+target wall centre), not authored portal links or complete gameplay travel.
+Renderer draws every directed edge as a translucent line with depthTest:false,
+without arrows, while importer strips sourceSide/targetSide. Thus reciprocal
+directions look like duplicate links.30 official graphs contain15832 traces,
+9912 unique unordered pairs;5920 pairs have two traces.5917 are opposite-direction
+pairs and3 are same-direction face variants on Bypass. No exact duplicate
+segments found.320 walls across those30 graphs have no incident edges even with
+all walls revealed. SG1/Community's27 graphs intentionally withhold all routes;
+individual clue stages also suppress edges until both endpoints are revealed.
+
+Stadium:54 walls,155 directed traces,101 unordered pairs,54 double-trace pairs,
+7 walls without inferred connections. Rebuilt the existing mesh BVH from private
+cached inputs and rechecked all155 at original precision plus blocking brushes:
+all155 pass. Two rounded stored paths appeared blocked by a race-overlap sphere
+bounding proxy; recomputing original eye/target positions resolves both, with
+only1-5 micrometre coordinate differences at the proxy boundary. This is a
+precision sensitivity, not evidence those gameplay routes are invalid. Mesh
+collision kinds/triangle counts matched the cached graph. Six alternative target
+samples per isolated Stadium wall did not find extra rays under the same proxy
+model; this does not establish in-game unreachability. Private probe script/log:
+.local/pipeline/probe-route-gaps.py and route-gap-probe.log. At most2 local CPUs.
+
+Corrected operator docs to call them inferred placement rays and explicitly
+separate static consistency from completeness/game verification. Functional
+changes were not requested in this question. Recommended next work: choose one
+existing checked representative per unordered wall pair for the clue display,
+retain direction/side details internally, and separately improve/verify missing
+routes. Do not invent links merely to give every wall a line. Asked which map
+and clue the user saw for a targeted follow-up; no answer at this milestone.
+No live game launch or gameplay validation performed; do not claim the graph
+is game-verified based on render/import tests.
+
 ## Fixed crops and no compass — 2026-12-04
 
 User requested removing the top-right compass and a smaller crop with a buffer
