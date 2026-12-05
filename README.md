@@ -143,7 +143,8 @@ views, with one camera and crop across all six reveals. SG1 travel lines are wit
 environment collision is validated. Update/restart the bot to expose the SG1 menu;
 new automatic answers enter newly allocated dates after existing frozen plans.
 
-Royale uses close local perspectives. Arena, Simulation, Community and SG1 use
+Royale uses close local perspectives, cropped with the same small border around
+all walls selected for that viewpoint, including unrevealed walls. Arena, Simulation, Community and SG1 use
 the full map with a small border around every portal wall, including hidden
 walls, so zoom and framing stay consistent as clues reveal more. The corner
 compass is hidden; ground axes and the grid remain.

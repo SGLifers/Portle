@@ -68,6 +68,12 @@ subset. Ground grid/central axes and route overlays do not enlarge the crop.
 Images may have different aspect ratios between puzzles. Current/frozen/started
 puzzles retain their existing images; future renderer updates sync normally.
 
+`atlas-framed-v7` applies the same fixed padded crop to Royale's selected local
+viewpoints. It includes every wall chosen for that viewpoint, even before it is
+revealed, and keeps the existing camera position/target. Distant walls outside
+the selected area do not enlarge a local clue. `capturePadding` (default24)
+controls the border for all categories; it replaces v6's `wholeMapPadding`.
+
 `localViews` controls enabled categories, field of view, minimum/maximum selected
 walls and local radius (metres). The planner frames actual wall corners with
 margins, requires at least12 pixels on each selected portal's short side and a

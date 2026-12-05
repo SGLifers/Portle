@@ -1,13 +1,14 @@
 # Portle handoff — 2026-11-03
 
-## Fixed whole-map crop and no compass — 2026-12-04
+## Fixed crops and no compass — 2026-12-04
 
-User requested removing the top-right compass and a smaller crop for maps besides
-"Arena Royale," with a small buffer around every portal wall (shown or hidden)
-so zoom stays constant. Asked optional scope clarification; continued with the
-stated interpretation that Arena Royale means the Royale category. atlas-framed-v6
-keeps local perspectives only for six Royale maps. Other51 source maps (Arena,
-Simulation, Community and all SG1) use whole-map framing. No source scenes changed.
+User requested removing the top-right compass and a smaller crop with a buffer
+around every portal wall (shown or hidden) so zoom stays constant. User confirmed
+whole-map framing for all categories except Royale and clarified that Royale
+also needs the same cropping applied within its local viewpoints. Current
+atlas-framed-v7 keeps local perspectives for six Royale maps and whole-map
+framing for the other51 sources (Arena, Simulation, Community and all SG1).
+No source scenes changed.
 
 New framing.mjs fits actual portal outline points in perspective, retaining the
 seeded camera orientation and fitting its distance to full source geometry rather
@@ -19,17 +20,31 @@ between puzzles; dimensions/zoom never change within a set. Recipe axes:false
 hides the corner XYZ gizmo; grid and3.5px central red/green axes remain enabled.
 No legacy screenshot files, frozen plans or played puzzle snapshots were edited.
 
-Validation:20 Node tests pass, including independent Three.js projection checks
+Royale uses the same captureCrop helper around all walls chosen for its local
+viewpoint, including unrevealed walls. The local camera position/target are
+unchanged; distant walls outside that selected area do not expand a local clue.
+capturePadding (24px default) controls every category; wholeMapPadding is retained
+as a v6 whole-map compatibility fallback only. Outskirts sample1044x564, Sanctum
+918x172; thin views intentionally retain only the wall envelope plus padding.
+
+Validation:21 Node tests pass, including independent Three.js projection checks
 for frame margins, hidden-wall coverage, stable camera and invalid inputs. All57
-real scenes rendered342 distinct nonblank images. Twelve seeds per whole-map
-scene (612 plans) passed hidden/shown wall bounds checks. All six PNG dimensions
+real scenes rendered342 distinct nonblank images. Twelve seeds per source
+scene (684 plans) passed hidden/shown wall bounds checks. All six PNG dimensions
 match within each map; counts/final wall and connection coverage complete.
 Pixel checks on all342 images found zero compass-blue pixels and no cropped
 portal faces (minimum solid-portal margin24px; geometry buffer24px with integer
-rounding). Stadium and Forest of Fades final previews visually inspected.
-Logs/captures stay private: .local/pipeline/check-framing.log,
-check-framing-pixels.log and framing-review/review.json. Source publication and
-automatic deployment pending at this milestone. Existing sync can import future
+rounding). Stadium, Forest of Fades and cropped Outskirts previews inspected.
+Logs/captures stay private: .local/pipeline/check-framing-v7.log,
+check-framing-v7-pixels.log and framing-review/review.json.
+
+Initial v6 source02a3a99 was published and deployed before the user clarified the
+Royale crop: https://github.com/SGLifers/Portle/actions/runs/47461037822
+Release548c8130e2c475caa8b68cd2 rendered14/14 days and passed live authentication,
+84-image playability, restart/outage retention, fixed dimensions/no-compass checks;
+health acknowledgement suppressed. Logs: verify-live-framing.log. v7 adds the
+Royale crop; its publication/deployment pending at this milestone.
+Existing sync can import future
 captures without a bot restart; old/started puzzles intentionally retain images.
 
 ## Splitgate 1 category and sources — 2026-12-04

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from '../renderer/vendor/three.module.js';
-import {fitCaptureFrame,wholeMapCapturePlan} from '../renderer/framing.mjs';
+import {captureCrop,fitCaptureFrame,wholeMapCapturePlan} from '../renderer/framing.mjs';
 import {portalGeometry} from '../renderer/geometry.mjs';
 import {localViewEnabled} from '../renderer/local-views.mjs';
 
@@ -29,7 +29,7 @@ test('tight framing leaves only the configured margin around the projected outer
 
 test('hidden walls determine the same camera and crop as fully revealed walls',()=>{
   const scene={mapId:'MAP_Simulation_Test',nodes:Array.from({length:40},(_,i)=>({id:String(i),position:[i*3,(i%7)*4,(i%5)*2],normal:[1,0,0],right:[0,1,0],up:[0,0,1],width:3,height:5,shape:i%2?'circle':'rectangle'}))};
-  const recipe={width:1280,height:800,fov:47,wholeMapPadding:24,minimum:4};
+  const recipe={width:1280,height:800,fov:47,capturePadding:24,minimum:4};
   const plan=wholeMapCapturePlan(scene,recipe,'crop-test'),allPoints=scene.nodes.flatMap(n=>portalGeometry(n).outline);
   assert.ok(plan.clues[0].walls.length<scene.nodes.length);
   for(const clue of plan.clues){
@@ -49,11 +49,12 @@ test('framing rejects invalid points, camera directions and buffers',()=>{
   for(const points of [[],[[NaN,0,0]],[[0,0]]])assert.throws(()=>fitCaptureFrame(points,pose,1280,800,47,24));
   for(const padding of [0,-1,200,Infinity])assert.throws(()=>fitCaptureFrame([[0,0,0]],pose,1280,800,47,padding));
   assert.throws(()=>fitCaptureFrame([[0,0,0]],{target:[0,0,0],position:[0,0,0]},1280,800,47,24));
+  assert.throws(()=>captureCrop([[1000,1000,1000]],pose,1280,800,47,24));
 });
 
 test('active capture recipe hides the compass and preserves local perspectives only for Royale',()=>{
   const recipe=JSON.parse(fs.readFileSync(new URL('../recipe.json',import.meta.url)));
-  assert.equal(recipe.axes,false);assert.equal(recipe.wholeMapPadding,24);
+  assert.equal(recipe.axes,false);assert.equal(recipe.capturePadding,24);
   assert.equal(recipe.grid.enabled,true);assert.equal(recipe.grid.axisWidth,3.5);
   assert.equal(localViewEnabled('MAP_Outskirts',recipe.localViews),true);
   for(const map of ['MAP_Stadium','MAP_Simulation_Hectic','MAP_Community_test','MAP_SG1_Stadium','MAP_SG1_Simulation_Alpha'])assert.equal(localViewEnabled(map,recipe.localViews),false);

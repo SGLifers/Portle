@@ -20,6 +20,16 @@ export function projectCapturePoints(points,camera,width,height,fov){
   });
 }
 
+export function captureCrop(points,camera,width,height,fov,padding=24){
+  if(!points.length||points.some(p=>p.length!==3||p.some(v=>!Number.isFinite(v)))||![width,height,fov,padding].every(Number.isFinite)||width<=0||height<=0||fov<=0||fov>=180||padding<4||padding>=Math.min(width,height)/4)throw Error('Invalid capture framing');
+  const projected=projectCapturePoints(points,camera,width,height,fov);
+  const min=[0,1].map(axis=>Math.min(...projected.map(p=>p[axis]))),max=[0,1].map(axis=>Math.max(...projected.map(p=>p[axis])));
+  if(min[0]<padding-1e-5||min[1]<padding-1e-5||max[0]>width-padding+1e-5||max[1]>height-padding+1e-5)throw Error('Portal outside padded capture frame');
+  const left=Math.max(0,Math.floor(min[0]-padding+1e-7)),top=Math.max(0,Math.floor(min[1]-padding+1e-7));
+  const right=Math.min(width,Math.ceil(max[0]+padding-1e-7)),bottom=Math.min(height,Math.ceil(max[1]+padding-1e-7));
+  return {x:left,y:top,width:right-left,height:bottom-top};
+}
+
 export function fitCaptureFrame(points,pose,width,height,fov,padding=24){
   if(!points.length||points.some(p=>p.length!==3||p.some(v=>!Number.isFinite(v)))||![width,height,fov,padding].every(Number.isFinite)||width<=0||height<=0||fov<=0||fov>=180||padding<4||padding>=Math.min(width,height)/4)throw Error('Invalid capture framing');
   const {back,right,up}=basis(pose),vertical=Math.tan(fov*Math.PI/360),horizontal=vertical*width/height;
@@ -33,11 +43,7 @@ export function fitCaptureFrame(points,pose,width,height,fov,padding=24){
   }
   const camera={...pose,distance,position:pose.target.map((v,i)=>v+back[i]*distance)};
   if(camera.position.some(v=>!Number.isFinite(v)))throw Error('Invalid capture camera direction');
-  const projected=projectCapturePoints(points,camera,width,height,fov);
-  const min=[0,1].map(axis=>Math.min(...projected.map(p=>p[axis]))),max=[0,1].map(axis=>Math.max(...projected.map(p=>p[axis])));
-  const left=Math.max(0,Math.floor(min[0]-padding+1e-7)),top=Math.max(0,Math.floor(min[1]-padding+1e-7));
-  const rightEdge=Math.min(width,Math.ceil(max[0]+padding-1e-7)),bottom=Math.min(height,Math.ceil(max[1]+padding-1e-7));
-  return {camera,crop:{x:left,y:top,width:rightEdge-left,height:bottom-top}};
+  return {camera,crop:captureCrop(points,camera,width,height,fov,padding)};
 }
 
 export function wholeMapCapturePlan(scene,recipe,seed){
@@ -45,7 +51,7 @@ export function wholeMapCapturePlan(scene,recipe,seed){
   const box={min:[0,1,2].map(i=>Math.min(...points.map(p=>p[i]))),max:[0,1,2].map(i=>Math.max(...points.map(p=>p[i])))};
   const fov=recipe.fov||47;
   const plan=clueCapturePlan({seed,mapId:scene.mapId,wallIds:scene.nodes.map(n=>n.id),box,aspect:recipe.width/recipe.height,fov,distribution:recipe.distribution||'progressive',fixedCamera:true,cumulative:true,minimum:recipe.minimum||4});
-  const frame=fitCaptureFrame(points,plan.clues[0].camera,recipe.width,recipe.height,fov,recipe.wholeMapPadding??24);
+  const frame=fitCaptureFrame(points,plan.clues[0].camera,recipe.width,recipe.height,fov,recipe.capturePadding??recipe.wholeMapPadding??24);
   for(const clue of plan.clues)clue.camera=frame.camera;
   return {...plan,crop:frame.crop};
 }

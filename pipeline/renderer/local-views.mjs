@@ -1,5 +1,6 @@
 import {seededRandom,clueCapturePlan} from './atlas-batch.js';
 import {portalGeometry,viewPoint} from './geometry.mjs';
+import {captureCrop} from './framing.mjs';
 
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
@@ -97,5 +98,6 @@ export function localCapturePlan(scene,recipe,seed){
   // A fixed perspective gives each reveal context; the day seed chooses a new
   // local area/viewpoint. The final clue still shows this area, not the map.
   for(const clue of plan.clues)clue.camera=best.camera;
-  return {...plan,fov,wallCount:wallIds.length,sceneWallCount:scene.nodes.length,framing:'local-perspective',medianPortalPixels:best.median};
+  const crop=captureCrop(best.selected.flatMap(item=>item.outline),best.camera,recipe.width,recipe.height,fov,recipe.capturePadding??24);
+  return {...plan,fov,crop,wallCount:wallIds.length,sceneWallCount:scene.nodes.length,framing:'local-perspective',medianPortalPixels:best.median};
 }

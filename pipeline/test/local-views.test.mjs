@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from '../renderer/vendor/three.module.js';
 import {localCapturePlan,localViewEnabled,projectedPortal,portalHasVisibleFace} from '../renderer/local-views.mjs';
 import {portalGeometry} from '../renderer/geometry.mjs';
 
@@ -44,6 +45,23 @@ test('day seed reproduces the same view and varies future areas without mutating
   assert.deepEqual(localCapturePlan(scene,recipe,'first'),plan);
   const views=new Set(Array.from({length:6},(_,i)=>JSON.stringify(localCapturePlan(scene,recipe,'day'+i).clues[0].camera)));
   assert.ok(views.size>1);assert.deepEqual(scene,before);
+});
+
+test('local viewpoint crop includes unrevealed selected walls without moving the camera',()=>{
+  const scene=fixture(),normal=localCapturePlan(scene,{...recipe,capturePadding:24},'local-crop'),small=localCapturePlan(scene,{...recipe,capturePadding:12},'local-crop');
+  assert.deepEqual(normal.clues.map(c=>c.camera),small.clues.map(c=>c.camera));
+  assert.deepEqual(normal.clues.map(c=>c.walls),small.clues.map(c=>c.walls));
+  assert.equal(normal.crop.width-small.crop.width,24);assert.equal(normal.crop.height-small.crop.height,24);
+  assert.ok(normal.crop.width<recipe.width&&normal.crop.height<recipe.height);
+  assert.ok(normal.clues[0].walls.length<normal.wallCount);
+  for(const clue of normal.clues)assert.deepEqual(clue.camera,normal.clues[0].camera);
+  const pose=normal.clues[0].camera,camera=new THREE.PerspectiveCamera(normal.fov,1.6,.1,100000);
+  camera.position.fromArray(pose.position);camera.lookAt(...pose.target);camera.updateMatrixWorld(true);
+  for(const id of normal.clues[5].walls)for(const point of portalGeometry(scene.nodes.find(n=>n.id===id)).outline){
+    const p=new THREE.Vector3(...point).project(camera),x=(p.x+1)*640,y=(1-p.y)*400;
+    assert.ok(x>=normal.crop.x+23.99&&x<=normal.crop.x+normal.crop.width-23.99);
+    assert.ok(y>=normal.crop.y+23.99&&y<=normal.crop.y+normal.crop.height-23.99);
+  }
 });
 
 test('a wall completely behind a nearer portal face does not become a reveal',()=>{
