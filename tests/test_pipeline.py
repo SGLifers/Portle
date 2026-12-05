@@ -110,3 +110,16 @@ class PipelineTests(unittest.TestCase):
         self.assertTrue(self.store.image(state).startswith(b'\x89PNG'))
         resumed=GameStore(self.store.path,self.store.catalog,clock=lambda:self.now,clues=self.clues,schedule_enabled=True)
         self.assertEqual(resumed.start('11'),state)
+
+    def test_local_perspective_import_keeps_metadata_private_and_freezes_images(self):
+        manifest=self.data['manifests'][0]
+        manifest.update(framing='local-perspective',sceneWallCount=500,medianPortalPixels=45,strategyVersion='atlas-local-v4')
+        self.sync.sync(self.store);self.now+=timedelta(days=1)
+        state=self.store.start('11');view=json.dumps(public_view(state))
+        for key in ('framing','sceneWallCount','medianPortalPixels'):self.assertNotIn(key,view)
+        self.assertTrue(self.store.image(state).startswith(b'\x89PNG'))
+        before=self.store.image(state)
+        self.data['generation']='future';replacement=self.manifest('2026-12-05',offset=30)
+        replacement['generation']='future';self.data['manifests']=[replacement]
+        self.sync.sync(self.store)
+        self.assertEqual(self.store.image(self.store.start('11')),before)

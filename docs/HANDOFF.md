@@ -1,5 +1,38 @@
 # Portle handoff — 2026-11-03
 
+## Local Arena/Royale perspectives — 2026-12-04
+
+User requested smaller areas viewed from within maps because whole-map portals
+were too small. Applied to Arena and Royale (24 maps); optional scope question
+had no answer while implementation proceeded with this stated assumption.
+Simulation and Community keep the existing strategy. atlas-local-v4 adds
+local-views.mjs: seeded portal-facing, near-level cameras inside horizontal
+source bounds, a35m local radius,9-36 selected walls, and six cumulative reveals
+from a fixed camera. The final clue completes only that area. Future day seeds
+vary the local area/viewpoint. This is a portal-only perspective, not verified
+player navigation or a camera tested against full environment collision.
+
+Planner projects complete wall outlines with frame margins, requires12px minimum
+short-side and24px median, and filters walls entirely occluded by selected portal
+faces. It searches all eligible anchors, not a random subset that could miss
+viable Sanctum viewpoints. Unsuitable maps fail instead of reverting to tiny
+whole-map views. Grid/axes center on the local area. Actual checked travel edges
+still require both endpoints revealed; Community route withholding unchanged.
+
+Private manifest wallCount is selected-area coverage; sceneWallCount retains the
+true source total. framing/medianPortalPixels record quality without putting
+source identities/coordinates on player boards. Old manifests remain compatible.
+Versioned release activation preserves current/frozen/started puzzles and plans.
+
+Validation:189 Python tests OK (186 passed,3 private-asset skips),15 Node tests
+passed. Real render check passed all35 source maps/210 distinct nonblank images,
+including24 local maps plus11 unchanged Simulation/Community maps. Twelve day
+seeds per local map passed planning (288 plans). Local sample counts9-20, median
+portal short sides36-96px. Stadium, Outskirts and Sanctum previews visually
+inspected. Logs/tests/captures under .local/pipeline/check-local-views.log,
+tests-local-views.log and local-views-review/review.json; proprietary data private.
+Source publication and automatic AWS deployment pending at this milestone.
+
 ## SpinGate Community maps — 2026-12-04
 
 User requested ICESmoke maps/new Community dropdown, then clarified all nonofficial

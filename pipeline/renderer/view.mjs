@@ -2,6 +2,7 @@ import * as THREE from './three.js';
 import {clueCapturePlan} from './atlas-batch.js';
 import {portalGeometry,guideLayout,portalConnections,visibleConnections,viewPoint} from './geometry.mjs';
 import {stroke} from './stroke.mjs';
+import {localCapturePlan,localViewEnabled} from './local-views.mjs';
 let renderer,world,camera,plan,objects,guides,gizmo,gizmoCamera,recipe,connections,routeLines;
 
 function orientationGizmo(){
@@ -51,14 +52,18 @@ window.prepare=(scene,settings,seed)=>{
     if(recipe.outline)items.push(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(data.outline.map(p=>new THREE.Vector3(...p))),new THREE.LineBasicMaterial({color:recipe.outline,transparent:true,opacity:.45})));
     world.add(...items);objects.set(node.id,items);
   }
-  if(recipe.grid?.enabled){guides=groundGuides(bounds);world.add(guides);}else guides=null;
+  plan=localViewEnabled(scene.mapId,recipe.localViews)?localCapturePlan(scene,recipe,seed):clueCapturePlan({seed,mapId:scene.mapId,wallIds:scene.nodes.map(n=>n.id),box:{min:bounds.min.toArray(),max:bounds.max.toArray()},aspect:recipe.width/recipe.height,fov:recipe.fov||47,distribution:recipe.distribution||'progressive',fixedCamera:!!recipe.fixedCamera,cumulative:true,minimum:recipe.minimum||4});
+  camera.fov=plan.fov||recipe.fov||47;
+  const selected=new Set(plan.clues[5].walls),guideBounds=new THREE.Box3();
+  for(const node of scene.nodes)if(selected.has(node.id))for(const point of portalGeometry(node).outline)guideBounds.expandByPoint(new THREE.Vector3(...point));
+  if(recipe.grid?.enabled){guides=groundGuides(guideBounds);world.add(guides);}else guides=null;
   connections=recipe.routes?.enabled?portalConnections(scene,true):[];
   routeLines=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:recipe.routes?.color||'#cbb0ff',transparent:true,opacity:recipe.routes?.opacity??.3,depthTest:false,depthWrite:false}));
   routeLines.renderOrder=3;world.add(routeLines);
   gizmo=recipe.axes?orientationGizmo():null;gizmoCamera=new THREE.OrthographicCamera(-1.4,1.4,1.4,-1.4,.1,10);
-  plan=clueCapturePlan({seed,mapId:scene.mapId,wallIds:scene.nodes.map(n=>n.id),box:{min:bounds.min.toArray(),max:bounds.max.toArray()},aspect:recipe.width/recipe.height,fov:recipe.fov||47,distribution:recipe.distribution||'progressive',fixedCamera:!!recipe.fixedCamera,cumulative:true,minimum:recipe.minimum||4});
-  const counts=plan.clues.map(c=>c.walls.length);if(counts.length!==6||counts[5]!==scene.nodes.length||counts.some((n,i)=>i&&n<counts[i-1]))throw Error('Incomplete clue coverage');
-  return {counts,connectionCounts:plan.clues.map(c=>visibleConnections(connections,new Set(c.walls)).length)};
+  const wallCount=plan.wallCount||scene.nodes.length;
+  const counts=plan.clues.map(c=>c.walls.length);if(counts.length!==6||counts[5]!==wallCount||counts.some((n,i)=>i&&(plan.framing?n<=counts[i-1]:n<counts[i-1])))throw Error('Incomplete clue coverage');
+  return {counts,wallCount,sceneWallCount:scene.nodes.length,framing:plan.framing||'whole-map',medianPortalPixels:plan.medianPortalPixels,connectionCounts:plan.clues.map(c=>visibleConnections(connections,new Set(c.walls)).length)};
 };
 window.renderClue=stage=>{
   const clue=plan.clues[stage],visible=new Set(clue.walls);

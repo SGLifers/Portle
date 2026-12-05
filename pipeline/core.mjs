@@ -19,6 +19,9 @@ export function validateManifest(m,day,config){
   if(!Array.isArray(m.images)||m.images.length!==6||new Set(m.images.map(i=>i.sha256)).size!==6)throw Error('Expected six distinct clues');
   for(const i of m.images)if(!/^[a-f0-9]{64}$/.test(i.sha256)||i.key!=='images/'+i.sha256+'.png'||!Number.isInteger(i.bytes)||i.bytes<100||i.bytes>8*1024*1024)throw Error('Invalid image reference');
   if(!Array.isArray(m.counts)||m.counts.length!==6||m.counts[5]!==m.wallCount||m.counts.some((n,i)=>!Number.isInteger(n)||n<1||(i&&n<m.counts[i-1])))throw Error('Invalid reveal counts');
+  if(m.framing!==undefined&&!['whole-map','local-perspective'].includes(m.framing))throw Error('Invalid clue framing');
+  if(m.sceneWallCount!==undefined&&(!Number.isInteger(m.sceneWallCount)||m.sceneWallCount<m.wallCount))throw Error('Invalid scene coverage');
+  if(m.framing==='local-perspective'&&(!Number.isInteger(m.sceneWallCount)||m.wallCount>=m.sceneWallCount*.8||!Number.isFinite(m.medianPortalPixels)||m.medianPortalPixels<24))throw Error('Invalid local perspective coverage');
   if(m.connectionCounts!==undefined&&(!Array.isArray(m.connectionCounts)||m.connectionCounts.length!==6||m.connectionCounts.some((n,i)=>!Number.isInteger(n)||n<0||(i&&n<m.connectionCounts[i-1]))))throw Error('Invalid connection counts');
   if(m.connectionValidation==='withheld-incomplete-collision'&&(!Array.isArray(m.connectionCounts)||m.connectionCounts.some(n=>n!==0)))throw Error('Unverified connection coverage');
   return m;

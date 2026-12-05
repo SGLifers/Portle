@@ -48,6 +48,27 @@ use 3.5-pixel screen-space strokes with dark borders. `grid.axisWidth` controls
 their thickness; native WebGL line width is unsuitable because Chromium fixes it
 at one pixel.
 
+`atlas-local-v4` retains that styling and uses close, near-level perspectives for
+Arena and Royale maps. Each daily seed chooses one local area and viewpoint;
+six cumulative reveals keep that camera fixed so players can build a mental
+picture. The sixth clue completes that area, rather than zooming out to the
+whole map. Simulation and Community retain the existing whole-map strategy.
+
+`localViews` controls enabled categories, field of view, minimum/maximum selected
+walls and local radius (metres). The planner frames actual wall corners with
+margins, requires at least12 pixels on each selected portal's short side and a
+median of24 pixels, and excludes faces completely hidden by other selected
+portals. It requires at least nine walls so all six images add detail. The chosen
+camera lies inside the source's horizontal bounds; these portal-only views are
+not collision-verified player positions. An unsuitable view fails rendering
+instead of silently falling back to a whole-map view. Guides are centered on
+the selected area. Routes still require both endpoints in the current reveal.
+
+Private manifests distinguish `wallCount` (the selected area's final count)
+from `sceneWallCount` (all authored walls), with `framing` and a projected-size
+quality measurement. These are renderer metadata and do not appear on a player's
+unsolved board. Started puzzles and today's frozen cloud set retain their images.
+
 Portal visibility checks run before guides or route overlays are drawn, so they
 cannot conceal a blank clue. Lavender travel connections restore Atlas's directed
 portal placement overlay. Connections are checked against asset collision proxies,
