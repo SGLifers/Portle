@@ -38,7 +38,17 @@ defaults, sample more source/target placements with aperture clearance, account
 for launch behavior, and compare player-observed examples before adding links.
 These remain unverified, not proven unreachable. SG1/Community routes remain
 withheld. No game launch, other workers or production player data touched.
-Source publication and automatic renderer deployment pending at this milestone.
+Source0953d12 published to main. Automatic deployment passed:
+https://github.com/SGLifers/Portle/actions/runs/47466627366
+Release2955afc861ab431ab25b1106 reused57 unchanged sources and rendered14/14 days.
+Live verification passed14 days/84 playable images, authentication, restart and
+outage retention. Actual displayed total1072 versus1701 inferred directed rays;
+every manifest declares one-per-wall-pair. All14 sets keep fixed crop dimensions,
+and all84 captures lack the compass. Actual Linux preview inspected:
+.local/pipeline/live-route-display-final.png; log verify-live-route-display.log.
+Production health acknowledgement suppressed. Started/frozen puzzles retain
+their prior images. This ships display cleanup only; the correctness backlog
+above remains unverified and needs targeted source/gameplay evidence.
 
 ## Route correctness audit — 2026-12-04
 
