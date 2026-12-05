@@ -1,5 +1,55 @@
 # Portle handoff — 2026-11-03
 
+## Whole-map camera readability search — 2026-12-04
+
+User approved improving the overlapping Stadium preview. Read-only source/projection
+audit found54 distinct portal nodes, no exact duplicate poses. The two prominent
+pairs (P18/P23 and P13/P39) have centres13.48m/8.72m apart and overlap61.57%/52.40%
+of the smaller projected face in the prior view. Different heights line up under
+the seeded camera; geometry was not changed. Private audit before/after:
+.local/pipeline/stadium-overlap-before-camera.json and stadium-overlap-audit.json.
+
+atlas-framed-v11 sets cameraSelection=readability-v1. Whole-map framing evaluates
+57 fitted, padded candidates: prior view,16 azimuths at35/50/65deg elevations,
+8 refinements around the best coarse pose. camera-quality.mjs clips actual convex
+projected faces (including circle outlines) and measures caliper widths, facing
+angles and unreadably thin faces. Score balances worst/aggregate overlap, severe
+stacking and legibility; individual metrics can trade off. Including the previous
+view guarantees no aggregate score regression. All unrevealed walls participate.
+No walls are shifted, removed, resized or rearranged. Reveal groups and source
+routes stay identical. Best camera and its24-logical-pixel padded crop are fixed
+for all six clues. Existing2x output, no grey grid/compass, bold axes and separate
+route tethers remain. Royale local-view planning is untouched.
+
+Private cameraQuality metadata reports policy, candidateCount, baseline/selected
+metrics only, no wall IDs/coordinates. Manifest validation bounds the metrics and
+rejects regressed scores; metadata is optional for old sets and local views.
+All assets/source scenes, map plans, bot code, player data, game installation,
+Atlas source and host workers are unchanged. No game/Steam or Discord connection.
+
+Validation: npm test --prefix pipeline passed30 tests, including convex polygon
+intersection/winding, true face vs AABB overlap, thin diagonal detection, degenerate
+faces, seeded deterministic search, unchanged groups/geometry, hidden-wall framing,
+fixed six-clue camera, scale independence and invalid/regressed manifest rejection.
+.local/pipeline/check-camera-render.mjs rendered all57 maps/342 distinct nonblank
+PNGs; audit-camera-render.py verified unchanged reveal/raw/pair counts, fixed
+dimensions within sets,2x output/no grid/no compass,51 improved whole-map scores
+and6 byte-identical Royale sets. Largest PNG534092 bytes. Three seeds on each51
+whole map:153 plans,152 strictly improved,1 tied,0 regressed; all walls padded and
+all source geometry/reveal order unchanged (check-camera-seeds.mjs/.log).
+Stadium worst pair overlap61.57% ->26.64%, aggregate overlap burden.03814 ->.01600;
+both user-visible problem pairs have zero projected overlap in the chosen view.
+Inspected the new Stadium final image in camera-review/review.json. Some overlap
+elsewhere remains; do not claim zero overlap or game-physics validation.
+
+Prepared private14-day pre-release baseline and reproduced all14 existing daily
+plans from the private schedule seed (camera-live-baseline.json). New expected
+plans/crops/quality for10 whole-map and4 local sets: camera-live-expected.json;
+scripts baseline-camera.py and expected-camera-plans.mjs. Prepared disposable
+actual import/playback verifier verify-live-camera.py; health ACKs suppressed.
+Deployment/live verification pending. No hosted-bot code update is needed for
+this renderer-only change; future sets sync independently, started sets stay frozen.
+
 ## Game-labelled dropdowns and 2x captures without floor grid — 2026-12-04
 
 User authorized separate SG1 Arena/Simulation menus, explicit SG1/SG2 labels,

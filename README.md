@@ -151,6 +151,9 @@ walls, so zoom and framing stay consistent as clues reveal more. The corner
 compass and fine grey floor grid are hidden; the bold red/green axes remain.
 Captures render at 2x resolution (2560x1600 before cropping), preserving the same
 camera, framing and reveal order. Route and axis strokes scale with resolution.
+Whole-map captures compare57 camera candidates to reduce overlapping and edge-on
+walls, then keep the selected camera and crop fixed across all six clues. All
+walls remain in place, including hidden ones used to choose the viewpoint.
 
 Connection lines show inferred placement opportunities, with one checked
 representative per wall pair. The underlying directions remain in the source

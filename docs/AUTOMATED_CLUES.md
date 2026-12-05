@@ -92,6 +92,29 @@ scaling with resolution. `routes.width` is a logical-pixel width, default1.
 Private manifests report `captureScale` and `floorGrid`; no topology or source
 assets change, and started/frozen sets remain intact.
 
+`atlas-framed-v11` adds `cameraSelection:readability-v1` for whole-map captures
+(Arena, Simulation, Community and all SG1). The planner compares57 views: the
+previous seeded view,16 azimuths at35/50/65-degree elevations, and8 refinements
+around the best coarse view. Daily seeds still vary the candidate directions.
+The score balances projected face overlap, heavily stacked faces, edge-on angles
+and thin/unreadable faces. Overlap uses convex face intersections, not bounding
+boxes; minimum caliper width detects thin diagonal walls. Circles use their
+actual sampled outlines. Both front/back appearances are considered readable.
+
+The previous camera is a candidate, so the chosen aggregate score cannot worsen.
+Individual metrics may trade off against each other; zero overlap is not promised,
+particularly for adjoining surfaces. All walls, including unrevealed ones, are
+scored. No wall is moved, omitted or resized, and reveal groups/routes are unchanged.
+The selected camera and padded crop stay fixed through all six clues. Royale's
+existing local views and selected wall sets remain unchanged. Older recipes
+without cameraSelection keep the original seeded camera.
+
+Private `cameraQuality` metadata records the policy,57 candidate evaluations and
+baseline/selected metrics. These describe projected readability, not map collision
+or physical wall overlap, and never include wall IDs or coordinates. Manifest
+validation checks metric ranges and rejects a regressed aggregate score. Frozen
+and started images retain their existing views; future sets sync automatically.
+
 `localViews` controls enabled categories, field of view, minimum/maximum selected
 walls and local radius (metres). The planner frames actual wall corners with
 margins, requires at least12 pixels on each selected portal's short side and a

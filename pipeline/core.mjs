@@ -29,6 +29,17 @@ export function validateManifest(m,day,config){
   if(m.connectionAnchors!==undefined&&(m.connectionAnchors!=='dashed-wall-tethers'||m.connectionDisplay!=='one-per-wall-pair'))throw Error('Invalid connection anchors');
   if(m.captureScale!==undefined&&![1,2].includes(m.captureScale))throw Error('Invalid capture scale');
   if(m.floorGrid!==undefined&&typeof m.floorGrid!=='boolean')throw Error('Invalid floor grid policy');
+  if(m.cameraQuality!==undefined){
+    const q=m.cameraQuality;
+    if(!q||q.policy!=='readability-v1'||q.candidateCount!==57||m.framing!=='whole-map'||!q.baseline||!q.selected)throw Error('Invalid camera quality policy');
+    for(const stats of [q.baseline,q.selected]){
+      for(const key of ['score','maxOverlap','overlapBurden','edgeOnPenalty','thinWallPenalty'])if(!Number.isFinite(stats[key])||stats[key]<0)throw Error('Invalid camera quality');
+      if(['maxOverlap','edgeOnPenalty','thinWallPenalty'].some(key=>stats[key]>1))throw Error('Invalid camera quality');
+      for(const key of ['overlapPairs','severeOverlapPairs','unreadableWalls'])if(!Number.isInteger(stats[key])||stats[key]<0)throw Error('Invalid camera quality');
+      if(stats.unreadableWalls>m.wallCount||stats.overlapPairs>m.wallCount*(m.wallCount-1)/2||stats.severeOverlapPairs>stats.overlapPairs)throw Error('Invalid camera quality');
+    }
+    if(q.selected.score>q.baseline.score+1e-7)throw Error('Camera quality regressed');
+  }
   if(m.connectionValidation==='withheld-incomplete-collision'&&(!Array.isArray(m.connectionCounts)||m.connectionCounts.some(n=>n!==0)))throw Error('Unverified connection coverage');
   return m;
 }

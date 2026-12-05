@@ -1,5 +1,6 @@
 import {clueCapturePlan} from './atlas-batch.js';
-import {portalGeometry} from './geometry.mjs';
+import {portalGeometry,viewPoint} from './geometry.mjs';
+import {layoutQuality} from './camera-quality.mjs';
 
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
@@ -59,7 +60,27 @@ export function wholeMapCapturePlan(scene,recipe,seed){
   const box={min:[0,1,2].map(i=>Math.min(...points.map(p=>p[i]))),max:[0,1,2].map(i=>Math.max(...points.map(p=>p[i])))};
   const fov=recipe.fov||47;
   const plan=clueCapturePlan({seed,mapId:scene.mapId,wallIds:scene.nodes.map(n=>n.id),box,aspect:recipe.width/recipe.height,fov,distribution:recipe.distribution||'progressive',fixedCamera:true,cumulative:true,minimum:recipe.minimum||4});
-  const frame=fitCaptureFrame(points,plan.clues[0].camera,recipe.width,recipe.height,fov,recipe.capturePadding??recipe.wholeMapPadding??24);
+  const padding=recipe.capturePadding??recipe.wholeMapPadding??24;
+  let frame=fitCaptureFrame(points,plan.clues[0].camera,recipe.width,recipe.height,fov,padding),cameraQuality;
+  if(recipe.cameraSelection!==undefined&&recipe.cameraSelection!=='readability-v1')throw Error('Unsupported camera selection');
+  if(recipe.cameraSelection==='readability-v1'){
+    const walls=scene.nodes.map(node=>({outline:portalGeometry(node).outline,center:viewPoint(node.position),normal:unit(viewPoint(node.normal))}));
+    const quality=camera=>layoutQuality(walls.map(wall=>({polygon:projectCapturePoints(wall.outline,camera,recipe.width,recipe.height,fov),faceCosine:Math.min(1,Math.abs(dot(wall.normal,unit(sub(camera.position,wall.center)))))})));
+    const baseline=quality(frame.camera);let best=baseline,candidateCount=1;
+    // Include the prior seeded view, so optimization cannot worsen its score.
+    // Search the same aerial elevation range, with a daily seeded azimuth phase.
+    const first=plan.clues[0].camera;
+    const consider=(azimuth,elevation)=>{
+      const direction=[Math.cos(elevation)*Math.sin(azimuth),Math.sin(elevation),Math.cos(elevation)*Math.cos(azimuth)];
+      const pose={...first,azimuth,elevation,position:first.target.map((v,i)=>v+direction[i]*first.distance)};
+      const candidate=fitCaptureFrame(points,pose,recipe.width,recipe.height,fov,padding),score=quality(candidate.camera);candidateCount++;
+      if(score.score<best.score-1e-9){frame=candidate;best=score;}
+    };
+    for(let turn=0;turn<16;turn++)for(const degrees of [35,50,65])consider(first.azimuth+turn*Math.PI/8,degrees*Math.PI/180);
+    const coarse=frame.camera;
+    for(const turn of [-1,0,1])for(const rise of [-1,0,1])if(turn||rise)consider(coarse.azimuth+turn*Math.PI/48,Math.max(35*Math.PI/180,Math.min(65*Math.PI/180,coarse.elevation+rise*5*Math.PI/180)));
+    cameraQuality={policy:'readability-v1',candidateCount,baseline,selected:best};
+  }
   for(const clue of plan.clues)clue.camera=frame.camera;
-  return {...plan,crop:frame.crop};
+  return {...plan,crop:frame.crop,...(cameraQuality?{cameraQuality}:{})};
 }

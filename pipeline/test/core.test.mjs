@@ -27,6 +27,10 @@ test('manifest rejects incomplete clues, wrong generations and unsafe object key
  validateManifest(m,m.day,config);
  validateManifest({...m,captureScale:2,floorGrid:false},m.day,config);
  for(const extra of [{captureScale:0},{captureScale:1.5},{captureScale:4},{floorGrid:'false'}])assert.throws(()=>validateManifest({...m,...extra},m.day,config));
+ const stats={score:1,maxOverlap:.2,overlapBurden:.1,overlapPairs:2,severeOverlapPairs:0,edgeOnPenalty:0,thinWallPenalty:0,unreadableWalls:0};
+ const quality={...m,framing:'whole-map',cameraQuality:{policy:'readability-v1',candidateCount:57,baseline:stats,selected:{...stats,score:.9}}};
+ validateManifest(quality,m.day,config);
+ for(const edit of [q=>q.candidateCount=0,q=>q.policy='random',q=>q.selected.score=2,q=>q.selected.maxOverlap=2,q=>q.selected.unreadableWalls=25,q=>q.selected.overlapPairs=-1,q=>q.selected.severeOverlapPairs=3]){const bad=structuredClone(quality);edit(bad.cameraQuality);assert.throws(()=>validateManifest(bad,m.day,config));}
  validateManifest({...m,connectionCounts:[0,0,1,4,8,12]},m.day,config);
  const display={...m,connectionCounts:[0,0,1,4,8,12],displayConnectionCounts:[0,0,1,3,5,8],connectionDisplay:'one-per-wall-pair'};
  validateManifest(display,m.day,config);
