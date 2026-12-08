@@ -1,5 +1,55 @@
 # Portle handoff — 2026-11-03
 
+## V12 AWS release resumed — 2026-12-07
+
+User refreshed AWS credentials and explicitly resumed deployment, superseding
+the deferral below. Verified sgl-admin-sso account976677006131/us-east-1, clean
+feature branch a339500 and no upstream divergence.33 renderer tests pass again.
+Saved private rollback/comparison inputs in .local/pipeline/rotation-release-
+baseline-{config,api,plans}.json. The15 actual immutable plans must be read from
+S3, not recalculated with the expanded current roster: older buffered dates can
+retain maps selected under an earlier roster. Their saved seeds drive camera
+verification, without exposing answers or source coordinates publicly.
+
+Ran .venv/Scripts/python.exe pipeline/deploy.py --profile sgl-admin-sso WITHOUT
+--reuse-scenes. Uploaded the prepared57 sources, including all22 checked SG1
+graphs; each cloud SG1 object checksum/provenance/connection count matches its
+local scene. Retained the existing schedule seed, firstDate, timezone and roster.
+Manual release d55e321c65a00d7969dfed5d reached15/15 days (today's frozen v11 set
+plus14 newly rendered v12 days). CloudFormation UPDATE_COMPLETE; work and dead
+letter queues empty after completion. No source re-extraction, game/Steam, Atlas
+change, live Discord connection or hosted database operation.
+
+.local/pipeline/expected-rotation-release.mjs reproduces the14 future plans from
+the saved actual day seeds: camera quality, shared crop/dimensions, reveal counts
+and raw/displayed connection counts. Whole-map reveals remain identical; Royale
+can select a different small area as documented. verify-live-rotation.py downloads
+the actual API/S3 clues, validates those expectations, imports to disposable
+storage and plays every day. First release passed15 days/90 images, authentication,
+metadata privacy, six-turn limits, restart, outage retention and manual library
+preservation.14 future sets use v12; the buffered SG1 set has checked routes;
+future totals1403 displayed pairs/2255 directed rays. Today's complete metadata
+and six image hashes match the baseline; all15 frozen map plans are byte-for-byte
+unchanged. Images retain2x output, stable per-set dimensions, no grey floor grid
+or compass. Inspected live-rotation-final.png from the actual Linux renderer.
+Validation suppresses production health ACKs; hosted bot sync is not claimed.
+
+Pushed tested feature commit a339500 to main after the manual source release, so
+future automatic deployments can reuse the checked scenes. GitHub Actions run
+https://github.com/SGLifers/Portle/actions/runs/47996329331 completed the normal
+--reuse-scenes deployment successfully; final CI release is
+a8cdfa92ecd800f5a11410f5, with15/15 ready days. Re-ran actual download/import/
+playback against that final build: all90 images and the same14 v12 future sets,
+camera/crop/reveal/route comparisons, authentication, restart, outage retention,
+metadata privacy and unchanged frozen current puzzle passed again. Source models
+are retained for all22 SG1 maps. The final stack is UPDATE_COMPLETE, with empty
+work/dead-letter queues. Logs: rotation-ci-ready.log,
+verify-live-rotation.log, rotation-live-verification.json; final private config is
+rotation-release-final-config.json. Local deployment.json is refreshed to the CI
+generation; hosting.env URL/token remain the existing values. Documentation-only
+follow-up does not trigger another pipeline deployment. No hosted bot import or
+Discord interaction was performed; production health ACKs remain suppressed.
+
 ## Six viewpoints and checked SG1 aim routes — 2026-12-05, NOT DEPLOYED
 
 User approved both restoring rotation between clues and preparing SG1 collision
