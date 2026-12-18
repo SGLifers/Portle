@@ -1,6 +1,6 @@
 # Portle handoff — 2026-11-03
 
-## Per-user hard daily clues — 2026-12-17, rollout in progress
+## Per-user hard daily clues — 2026-12-17, AWS deployed; host restart required
 
 User requested an operator-managed list of Discord user IDs receiving1,2,3,4,5
 portal faces and then the entire map. Management is restricted to Administrators
@@ -57,6 +57,35 @@ outage retention, metadata privacy and untouched manual drafts.633 unique image
 downloads because51 final images are reused. No production health ACK, Discord
 connection, real user assignment, hosted data edit or game/Atlas operation.
 Baseline current cloud sets: .local/pipeline/hardmode-release-baseline.json.
+
+Feature commit707d9c7 pushed to main and codex/per-user-hard-clues. GitHub Actions
+https://github.com/SGLifers/Portle/actions/runs/50221502669 passed all35 renderer
+tests and completed the --reuse-scenes AWS deployment using the existing57 scenes.
+Final release4c3c88bc2fb305f3fac00016 has15 ready dates: today's unchanged frozen
+v12 set plus14 v13 future days, each with normal and hard variants. All15 normal
+daily sets (90 PNGs) are byte-identical to the pre-release API baseline; map plans,
+source revisions, reveal/route counts, camera quality and camera motion match.
+All14 hard sets report1,2,3,4,5,sceneWallCount with whole-map final coverage.
+
+.local/pipeline/verify-hardmode-live.py passed actual authenticated API/S3
+downloads, atomic import and playback for90 normal/84 hard images in temporary
+storage (161 unique downloads, shared final images reused). It validates source
+face counts, no silent normal fallback for today's absent hard set, private
+per-user selection, image pixels/dimensions, six-turn completion, restart,
+removal preserving an existing hard round, outage retention and an untouched
+manual practice pool. Unauthorized API access rejected; production health ACKs
+suppressed. Results: hardmode-live-verification.json and verify-hardmode-live.log;
+private API snapshot: hardmode-live-api.json. Local deployment.json generation is
+updated to the verified release; existing URL/token/timezone are unchanged.
+
+The hosted Discord bot has NOT been updated/restarted or connected from here.
+Operator must perform the usual Auto Update/main stop/start, preserving .env and
+all data/, to load the bot code and register /portle hardmode and hardmode-list.
+Use the existing PORTLE_RESET_GUILD_IDS control server; no new environment
+variables. No real users are assigned by this implementation. New hard daily
+rounds are available from the next puzzle after rollout; existing round images
+and today's older frozen set remain unchanged. Do not reset/delete production
+data to activate this feature. Public result posts do not announce difficulty.
 
 ## V12 AWS release resumed — 2026-12-07
 
