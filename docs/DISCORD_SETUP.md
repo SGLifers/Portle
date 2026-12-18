@@ -170,7 +170,38 @@ to disable resets everywhere. Invalid entries stop bot/doctor startup with a
 configuration error. The offline doctor reports the count without printing IDs.
 Panel environment variables override `.env`; update or clear an existing panel
 value when changing the allowlist. Removing a server and restarting revokes its
-reset access. No reinstall or database migration is required.
+reset access. No reinstall or manual database migration is required.
+
+The same trusted-server allowlist controls private per-user hard daily clues:
+
+```text
+/portle hardmode user_id:DISCORD_USER_ID enabled:true
+/portle hardmode user_id:DISCORD_USER_ID enabled:false
+/portle hardmode-list
+/portle hardmode-list page:2
+```
+
+Use a numeric Discord **user ID**, copied with Developer Mode enabled. The
+invoking member must be an Administrator in a server listed in
+`PORTLE_RESET_GUILD_IDS`; a command permission override cannot bypass either
+check. Responses are private and suppress mentions. The list applies across all
+servers sharing this bot/database, is paginated25 users at a time and persists
+with an administrator audit. No new environment variable is required.
+
+Listed players' new daily rounds receive exactly1,2,3,4,5 portal faces, then the
+whole map. AWS prepares this as a separate six-image set; Royale hard clues also
+finish with every portal in the entire map. Normal players retain their ordinary
+clues. Already-started rounds keep their selected images after adding/removing a
+user, restarting or running `/portle reset`. Changes take effect on the next new
+daily round, rather than rewriting saved progress. Scores/shares keep the same
+format. The manual practice pool is unaffected.
+
+This requires the v13 AWS renderer and the updated bot. Old manual sets and
+today's already-frozen older AWS set may have no hard variant. A listed user's
+new round is withheld with an availability message until a prepared daily set
+is available; normal clues are never substituted. After first rollout, hard
+daily sets are available from the next daily puzzle. Keep both `.env` and all
+of `data/` across host updates, then restart to register the new commands.
 
 This operator-managed allowlist is independent of `DISCORD_GUILD_ID`; leave that
 blank for normal multi-server command registration. Other servers can continue

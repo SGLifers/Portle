@@ -50,5 +50,13 @@ export function validateManifest(m,day,config){
     }
   }
   if(m.connectionValidation==='withheld-incomplete-collision'&&(!Array.isArray(m.connectionCounts)||m.connectionCounts.some(n=>n!==0)))throw Error('Unverified connection coverage');
+  if(m.variants!==undefined){
+    if(!m.variants||typeof m.variants!=='object'||Object.keys(m.variants).some(k=>k!=='hard'))throw Error('Invalid clue variants');
+    const v=m.variants.hard;
+    if(!v||v.policy!=='one-more-portal-v1'||v.framing!=='whole-map'||v.wallCount!==m.sceneWallCount||v.sceneWallCount!==m.sceneWallCount||v.wallCount<6||JSON.stringify(v.counts)!==JSON.stringify([1,2,3,4,5,v.wallCount]))throw Error('Invalid hard clue coverage');
+    if(['version','day','mapId','generation','timezone','strategyVersion','sceneRevision','variants'].some(k=>k in v))throw Error('Invalid hard clue identity');
+    validateManifest({...m,...v,variants:undefined},day,{...config,recipe:undefined});
+  }
+  if(config.recipe?.hardClues===true&&m.strategyVersion===config.recipe.version&&!m.variants?.hard)throw Error('Missing hard clue set');
   return m;
 }

@@ -3,7 +3,9 @@ import {wholeMapCapturePlan,captureDimensions} from './framing.mjs';
 import {portalGeometry,guideLayout,portalConnections,visibleConnections,displayConnections,connectionTethers,viewPoint} from './geometry.mjs';
 import {stroke,segmentStrokes,segmentGeometry} from './stroke.mjs';
 import {localCapturePlan,localViewEnabled} from './local-views.mjs';
+import {hardCapturePlan} from './hard-clues.mjs';
 let renderer,world,camera,plan,objects,guides,gizmo,gizmoCamera,recipe,connections,routeLines,routeTethers,routeNodes;
+let sourceScene,captureSeed;
 
 function orientationGizmo(){
   const scene=new THREE.Scene();
@@ -37,6 +39,7 @@ function groundGuides(bounds){
 }
 
 window.prepare=(scene,settings,seed)=>{
+  sourceScene=scene;captureSeed=seed;
   recipe=settings;
   const capture=captureDimensions(recipe);
   renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(capture.scale);renderer.setSize(recipe.width,recipe.height);renderer.setClearColor(recipe.background||'#0d141d');document.body.replaceChildren(renderer.domElement);
@@ -64,9 +67,21 @@ window.prepare=(scene,settings,seed)=>{
   routeNodes=scene.nodes;
   routeTethers=segmentStrokes(routeColor,routeWidth,[recipe.width,recipe.height],3,{...routeStyle,dashSize:.18,gapSize:.12});world.add(routeTethers);
   gizmo=recipe.axes?orientationGizmo():null;gizmoCamera=new THREE.OrthographicCamera(-1.4,1.4,1.4,-1.4,.1,10);
-  const wallCount=plan.wallCount||scene.nodes.length;
+  return captureMetadata();
+};
+function captureMetadata(){
+  const scene=sourceScene,capture=captureDimensions(recipe),wallCount=plan.wallCount||scene.nodes.length;
   const counts=plan.clues.map(c=>c.walls.length);if(counts.length!==6||counts[5]!==wallCount||counts.some((n,i)=>i&&(plan.framing?n<=counts[i-1]:n<counts[i-1])))throw Error('Incomplete clue coverage');
-  return {counts,wallCount,sceneWallCount:scene.nodes.length,framing:plan.framing||'whole-map',medianPortalPixels:plan.medianPortalPixels,crop:plan.crop,...(plan.cameraQuality?{cameraQuality:plan.cameraQuality}:{}),...(plan.cameraMotion?{cameraMotion:plan.cameraMotion}:{}),captureScale:capture.scale,floorGrid:!!recipe.grid?.enabled&&recipe.grid.lines!==false,connectionCounts:plan.clues.map(c=>visibleConnections(connections,new Set(c.walls)).length),displayConnectionCounts:plan.clues.map(c=>displayConnections(connections,new Set(c.walls)).length),connectionDisplay:'one-per-wall-pair',...(recipe.routes?.tethers?{connectionAnchors:'dashed-wall-tethers'}:{})};
+  return {counts,wallCount,sceneWallCount:scene.nodes.length,framing:plan.framing||'whole-map',medianPortalPixels:plan.medianPortalPixels,crop:plan.crop,...(plan.policy?{policy:plan.policy}:{}),...(plan.cameraQuality?{cameraQuality:plan.cameraQuality}:{}),...(plan.cameraMotion?{cameraMotion:plan.cameraMotion}:{}),captureScale:capture.scale,floorGrid:!!recipe.grid?.enabled&&recipe.grid.lines!==false,connectionCounts:plan.clues.map(c=>visibleConnections(connections,new Set(c.walls)).length),displayConnectionCounts:plan.clues.map(c=>displayConnections(connections,new Set(c.walls)).length),connectionDisplay:'one-per-wall-pair',...(recipe.routes?.tethers?{connectionAnchors:'dashed-wall-tethers'}:{})};
+}
+window.prepareHardClues=()=>{
+  const base=plan.framing==='local-perspective'?wholeMapCapturePlan(sourceScene,recipe,captureSeed):plan;
+  plan=hardCapturePlan(sourceScene,base,recipe);camera.fov=plan.fov||recipe.fov||47;
+  if(guides){world.remove(guides);guides.traverse(obj=>{obj.geometry?.dispose();obj.material?.dispose();});}
+  const bounds=new THREE.Box3();
+  for(const node of sourceScene.nodes)for(const point of portalGeometry(node).outline)bounds.expandByPoint(new THREE.Vector3(...point));
+  guides=recipe.grid?.enabled?groundGuides(bounds):null;if(guides)world.add(guides);
+  return captureMetadata();
 };
 window.renderClue=stage=>{
   const clue=plan.clues[stage],visible=new Set(clue.walls);

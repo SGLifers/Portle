@@ -9,7 +9,7 @@ const root=path.dirname(fileURLToPath(import.meta.url));
 export async function render(scene,recipe,seed){
   if(!scene.nodes?.length||!recipe.version)throw Error('Missing render input');
   const capture=captureDimensions(recipe);
-  const files=new Map([['/','index.html'],['/view.mjs','view.mjs'],['/framing.mjs','framing.mjs'],['/camera-quality.mjs','camera-quality.mjs'],['/local-views.mjs','local-views.mjs'],['/geometry.mjs','geometry.mjs'],['/stroke.mjs','stroke.mjs'],['/atlas-batch.js','atlas-batch.js'],['/portal-groups.js','portal-groups.js'],['/three.js','vendor/three.module.js']]);
+  const files=new Map([['/','index.html'],['/view.mjs','view.mjs'],['/framing.mjs','framing.mjs'],['/camera-quality.mjs','camera-quality.mjs'],['/local-views.mjs','local-views.mjs'],['/hard-clues.mjs','hard-clues.mjs'],['/geometry.mjs','geometry.mjs'],['/stroke.mjs','stroke.mjs'],['/atlas-batch.js','atlas-batch.js'],['/portal-groups.js','portal-groups.js'],['/three.js','vendor/three.module.js']]);
   const server=http.createServer(async(req,res)=>{
     const file=files.get(req.url);if(!file){res.writeHead(404).end();return;}
     try{res.setHeader('Content-Type',file.endsWith('.html')?'text/html':'text/javascript');res.end(await fs.readFile(path.join(root,file)));}catch{res.writeHead(500).end();}
@@ -26,13 +26,18 @@ export async function render(scene,recipe,seed){
     await page.goto(`http://127.0.0.1:${server.address().port}/`,{waitUntil:'networkidle0'});
     await page.waitForFunction('typeof window.renderClue === "function"');
     const setup=await page.evaluate(({scene,recipe,seed})=>window.prepare(scene,recipe,seed),{scene,recipe,seed});
-    const images=[];
-    for(let stage=0;stage<6;stage++){
-      const visiblePixels=await page.evaluate(i=>window.renderClue(i),stage);
-      if(visiblePixels<(setup.framing==='local-perspective'?2000:10)*capture.scale**2)throw Error('Blank or invisible clue');
-      images.push(Buffer.from(await page.screenshot({type:'png',omitBackground:false,...(setup.crop?{clip:setup.crop}:{})})));
+    async function captureSet(metadata){
+      const images=[];
+      for(let stage=0;stage<6;stage++){
+        const visiblePixels=await page.evaluate(i=>window.renderClue(i),stage);
+        if(visiblePixels<(metadata.framing==='local-perspective'?2000:10)*capture.scale**2)throw Error('Blank or invisible clue');
+        images.push(Buffer.from(await page.screenshot({type:'png',omitBackground:false,...(metadata.crop?{clip:metadata.crop}:{})})));
+      }
+      return {images,...metadata};
     }
+    const result=await captureSet(setup);
+    if(recipe.hardClues===true)result.variants={hard:await captureSet(await page.evaluate(()=>window.prepareHardClues()))};
     if(failures.length)throw Error('Browser rendering failed');
-    return {images,...setup};
+    return result;
   }finally{await browser?.close();await new Promise(r=>server.close(r));}
 }

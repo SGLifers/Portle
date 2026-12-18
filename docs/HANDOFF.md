@@ -1,5 +1,63 @@
 # Portle handoff — 2026-11-03
 
+## Per-user hard daily clues — 2026-12-17, rollout in progress
+
+User requested an operator-managed list of Discord user IDs receiving1,2,3,4,5
+portal faces and then the entire map. Management is restricted to Administrators
+in PORTLE_RESET_GUILD_IDS servers. New commands: /portle hardmode user_id enabled
+and /portle hardmode-list page. The former enables/disables a numeric user ID;
+the latter lists25 enabled IDs per page. Both recheck Administrator and the
+existing server allowlist, defer privately and verify the actual original
+response's ephemeral/recipient metadata before mutation/list disclosure. Responses
+suppress mentions. No new environment variables or member/message intents.
+
+Additive hard_clue_users and hard_clue_audit SQLite tables persist a global
+cross-server list and actor/guild/event audit, including replay protection.
+Existing rounds retain their chosen images after list edits, restart and reset.
+Only a newly created daily round selects the hard variant; administrative practice
+remains unchanged. Normal and hard players share the same answer/daily puzzle,
+scores and spoiler-free sharing format. No alternate image list or difficulty
+metadata enters public_view. Nothing is enabled for any real user by this work.
+If manual-mode AWS imports are unconfigured, enabling a user is rejected (removal
+is always available). If a listed user's new puzzle lacks a verified hard set,
+withhold it with an availability message, never substitute normal images. Old
+manual packs and today's frozen old AWS set have no hard variant; first rollout
+supplies variants from the next daily puzzle. Explicit legacy generated mode
+supports the same counts, without changing the default/manual fallback.
+
+atlas-framed-v13 adds hardClues:true. Browser rendering prepares normal images
+first, then a separate whole-map hard plan with exactly1,2,3,4,5,all nodes. Royale
+hard sets also include every map portal at clue6; normal Royale local-area sets
+remain unchanged. The hard planner keeps six viewpoints at one zoom/crop and
+prefers an actually projected visible face for each new early wall. Only shown
+endpoints produce checked routes/tethers. All57 normal sets are byte-identical
+to prior v12 previews.57 maps/684 normal+hard images rendered nonblank, with
+exact hard counts, unchanged normal counts/quality/routes, full final coverage
+and validated nested manifests. Non-Royale normal/hard final PNGs are identical.
+Private artifacts: .local/pipeline/hard-clue-review/review.json, hard-clue-render
+logs, check-hard-clue-render.mjs. No source scene or geometry extraction change.
+
+Worker manifests carry variants.hard (policy one-more-portal-v1, images, counts,
+whole-map metadata). API signs both sets using the existing private bearer
+endpoint; no Discord user data goes to AWS. Manifest validation rejects missing
+v13 variants, wrong counts/identity and partial final coverage, while supporting
+frozen old releases. ClueSync verifies/downloads both sets atomically, validates
+coverage, reuses identical downloaded images and repairs missing hard images.
+It records the selected six normalized hashes per user round and never publishes
+hard images into the manual practice library. A failed hard download cannot
+replace a working scheduled set with a partial normal-only import.
+
+35 Node tests and216 Python tests pass (3 Python tests skipped). Final deployment
+status is recorded below after completion. Tests cover trusted-server/admin/DM/privacy
+guards, IDs and pagination, persistent list/audit replay, global per-user routing,
+frozen rounds/reset, absent-pipeline rejection, strict variant coverage, atomic
+download failure and missing-image repair. Actual offline import/playback of all
+684 images passed using temporary storage, including restart, list removal,
+outage retention, metadata privacy and untouched manual drafts.633 unique image
+downloads because51 final images are reused. No production health ACK, Discord
+connection, real user assignment, hosted data edit or game/Atlas operation.
+Baseline current cloud sets: .local/pipeline/hardmode-release-baseline.json.
+
 ## V12 AWS release resumed — 2026-12-07
 
 User refreshed AWS credentials and explicitly resumed deployment, superseding

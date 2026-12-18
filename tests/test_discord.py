@@ -39,7 +39,7 @@ class DiscordTests(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):self.temp.cleanup()
     async def test_command_schema_and_no_privileged_intents(self):
         client=PortleClient(self.store);schema=client.tree.get_commands()[0].to_dict(client.tree)
-        self.assertEqual(schema['name'],'portle');self.assertEqual(len(schema['options']),13)
+        self.assertEqual(schema['name'],'portle');self.assertEqual(len(schema['options']),15)
         self.assertIn('share',[c['name'] for c in schema['options']])
         self.assertNotIn('post-result',[c['name'] for c in schema['options']])
         reset=next(c for c in schema['options'] if c['name']=='reset')
@@ -48,6 +48,25 @@ class DiscordTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(schema['integration_types'],[0]);self.assertEqual(schema['contexts'],[0])
         self.assertFalse(client.intents.message_content);self.assertFalse(client.intents.members)
         self.assertNotIn('token',str(schema).lower());await client.close()
+
+    async def test_hardmode_management_rechecks_admin_allowlist_and_actual_private_recipient(self):
+        for allowlist,event in [(set(),interaction(administrator=True)),({33},interaction(administrator=True)),({22},interaction())]:
+            client=PortleClient(self.store,reset_guild_ids=allowlist);group=client.tree.get_command('portle')
+            for name,args in [('hardmode',('99',True)),('hardmode-list',())]:
+                command=group.get_command(name)
+                with self.assertRaises((GameError,app_commands.MissingPermissions)):await command.callback(group,event,*args)
+            self.assertEqual(self.store.hard_clue_users()['total'],0);await client.close()
+        client=PortleClient(self.store,reset_guild_ids={22});group=client.tree.get_command('portle');event=interaction(administrator=True)
+        event.original_response.return_value.flags=discord.MessageFlags(ephemeral=False)
+        with self.assertRaises(GameError):await group.hardmode.callback(group,event,'99',True)
+        self.assertEqual(self.store.hard_clue_users()['total'],0)
+        event=interaction(administrator=True);await group.hardmode.callback(group,event,'99',True)
+        self.assertTrue(event.response.flags['ephemeral']);self.assertEqual(self.store.hard_clue_users()['userIds'],['99'])
+        self.assertEqual(event.edit_original_response.call_args.kwargs['allowed_mentions'].to_dict()['parse'],[])
+        event=interaction(administrator=True);await group.hardmode_list.callback(group,event)
+        self.assertIn('`99`',event.edit_original_response.call_args.kwargs['content']);event.channel.send.assert_not_awaited()
+        event=interaction(administrator=True);event.id=102;await group.hardmode.callback(group,event,'99',False)
+        self.assertEqual(self.store.hard_clue_users()['total'],0);await client.close()
     async def test_practice_command_rejects_members_and_moderators_privately(self):
         client=PortleClient(self.store);group=client.tree.get_command('portle');command=group.get_command('practice')
         for permissions in [discord.Permissions.none(),discord.Permissions(manage_guild=True,manage_channels=True)]:

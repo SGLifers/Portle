@@ -58,6 +58,16 @@ Reset also requires the invoking server in the operator's PORTLE_RESET_GUILD_IDS
 allowlist. Empty/unset denies all resets; invalid configuration blocks startup.
 Keep the allowlist independent of command registration and normal gameplay.
 
+The user authorized a private per-user hard daily-clue list. Only Administrators
+invoking /portle hardmode or /portle hardmode-list from PORTLE_RESET_GUILD_IDS
+servers may manage it. Rules apply across servers, persist with a private audit,
+and affect new daily rounds only. Freeze a round's selected images through list
+changes, restarts and resets. Do not expose the list or alternate images in public
+boards, results or logs. AWS prepares a separate 1/2/3/4/5/all-portal image set;
+the final hard clue includes the entire map, including Royale. Normal clues and
+the manual practice pool retain their existing behavior. Never silently give a
+listed player's new daily round normal images if its hard set is unavailable.
+
 Multi-server use registers commands globally with DISCORD_GUILD_ID blank. Commands
 support Guild Install/server channels only. One shared puzzle/library and per-user
 daily progress serve all servers; leaderboards filter server participants. Preserve

@@ -31,7 +31,8 @@ def clue_count(state):
     total=len(state['puzzle']['map']['portals'])
     if state['status']!='playing':return total
     turn=len(state['attempts'])
-    return total if turn>=5 else min(total,REVEALS[turn])
+    reveals=(1,2,3,4,5) if state['puzzle'].get('clueDifficulty')=='hard' else REVEALS
+    return total if turn>=5 else min(total,reveals[turn])
 
 
 def revealed_stage(state):

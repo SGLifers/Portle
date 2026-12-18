@@ -385,6 +385,31 @@ class PortleCommands(app_commands.Group):
         else:text=f"<@{player.id}> has no daily score or guesses to reset for {result['day']}."
         await interaction.edit_original_response(content=text,allowed_mentions=discord.AllowedMentions.none())
 
+    def trusted_clue_admin(self,interaction):
+        server_admin_check(interaction)
+        if interaction.guild_id not in self.reset_guild_ids:raise GameError('Hard-clue management is disabled in this server. The bot operator must include this server in PORTLE_RESET_GUILD_IDS.')
+
+    @app_commands.command(description='Allowlisted server admins: enable or disable limited-portal daily clues for a user ID')
+    @app_commands.check(server_admin_check)
+    @app_commands.describe(user_id='Numeric Discord user ID; applies across all servers',enabled='True adds the user; False removes them')
+    async def hardmode(self,interaction:discord.Interaction,user_id:str,enabled:bool):
+        self.trusted_clue_admin(interaction)
+        await interaction.response.defer(ephemeral=True,thinking=True)
+        await verify_private_board(interaction,interaction.user.id)
+        result=await asyncio.to_thread(self.store.configure_hard_clues,user_id,enabled,actor_id=interaction.user.id,guild_id=interaction.guild_id,event_id=interaction.id)
+        text=f"Hard daily clues {'enabled' if result['enabled'] else 'disabled'} for Discord ID `{result['userId']}` across all servers. New daily rounds use this setting; existing rounds keep their saved clues. Hard clues reveal 1, 2, 3, 4, 5 portals, then the whole map. A prepared AWS hard-clue set is required."
+        await interaction.edit_original_response(content=text,allowed_mentions=discord.AllowedMentions.none())
+
+    @app_commands.command(name='hardmode-list',description='Allowlisted server admins: privately list users assigned limited-portal daily clues')
+    @app_commands.check(server_admin_check)
+    async def hardmode_list(self,interaction:discord.Interaction,page:app_commands.Range[int,1]=1):
+        self.trusted_clue_admin(interaction)
+        await interaction.response.defer(ephemeral=True,thinking=True)
+        await verify_private_board(interaction,interaction.user.id)
+        result=await asyncio.to_thread(self.store.hard_clue_users,page)
+        text=f"Hard daily clues: {result['total']} user(s), page {result['page']}/{result['pages']}.\n"+'\n'.join(f'`{user_id}`' for user_id in result['userIds'])
+        await interaction.edit_original_response(content=text,allowed_mentions=discord.AllowedMentions.none())
+
     @app_commands.command(description='Guess today\'s map; autocomplete lists valid answers')
     @app_commands.describe(map_name='Arena name')
     async def guess(self,interaction:discord.Interaction,map_name:str):

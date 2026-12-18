@@ -1,5 +1,6 @@
 {
-  "version":"atlas-framed-v12",
+  "version":"atlas-framed-v13",
+  "hardClues":true,
   "width":1280,
   "height":800,
   "captureScale":2,

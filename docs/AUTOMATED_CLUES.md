@@ -1,5 +1,24 @@
 # Automated daily clues
 
+`atlas-framed-v13` additionally prepares an optional `variants.hard` set for
+operator-managed per-user daily difficulty. The private API signs both image
+sets; it receives no Discord user list. The host verifies/downloads both before
+installing the day's payload atomically. The separate hard progression is
+1,2,3,4,5,all portal faces, using a complete whole-map plan for every category,
+including Royale. Its six PNGs retain one shared zoom/crop and changing camera
+viewpoints. Selection prefers a portal with projected face area at each early
+angle so a hard clue still contains a visible real portal. Routes appear only
+when both endpoints have been revealed.
+
+Normal images, reveal order, cameras and Royale local-area selection remain
+unchanged. No hard images enter the published manual practice library. Frozen
+old manifests without hard sets remain supported; the first rollout preserves
+today's clues and supplies hard sets for future days. A new listed player's round
+without a verified hard set is withheld rather than quietly using normal clues.
+The bot stores the user's selected six images in the round snapshot; later list
+edits or resets do not rewrite that choice. See the hardmode commands in
+[Discord setup](DISCORD_SETUP.md).
+
 The optional AWS pipeline renders six real portal-only screenshots per daily map.
 It maintains today plus fourteen future days, beginning the day after initial
 deployment. The existing manual screenshot library remains available for practice

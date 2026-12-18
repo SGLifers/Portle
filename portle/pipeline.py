@@ -36,7 +36,24 @@ class ClueSync:
         if data.get('version')!=1 or data.get('timezone')!=store.zone.key:raise GameError('Clue pipeline format/timezone mismatch.')
         manifests=data.get('manifests')
         if not isinstance(manifests,list) or len(manifests)>32:raise GameError('Invalid clue manifest list.')
-        today=store.today();maps={m['id'] for m in store.catalog.maps};verified=[];seen=set()
+        today=store.today();maps={m['id'] for m in store.catalog.maps};verified=[];seen=set();downloaded={}
+        def download_set(images):
+            if not isinstance(images,list) or len(images)!=6 or len({i.get('sha256') for i in images})!=6:raise GameError('Expected six distinct clue images.')
+            digests=[]
+            for image in images:
+                digest=image.get('sha256','');size=image.get('bytes')
+                if not re.fullmatch('[a-f0-9]{64}',digest) or image.get('key')!='images/'+digest+'.png' or not isinstance(size,int) or not 100<=size<=8*1024*1024:raise GameError('Invalid clue image reference.')
+                url=image.get('url','');host=urlparse(url).hostname or ''
+                if not (host.endswith('.amazonaws.com') and '.s3.' in host):raise GameError('Unexpected clue storage host.')
+                if digest not in downloaded:
+                    content=self.transport(url,limit=8*1024*1024)
+                    if len(content)!=size or hashlib.sha256(content).hexdigest()!=digest:raise GameError('Downloaded clue checksum mismatch.')
+                    downloaded[digest]=(store.clues.install(content),len(content))
+                if downloaded[digest][1]!=size:raise GameError('Downloaded clue size mismatch.')
+                digests.append(downloaded[digest][0])
+            if len(set(digests))!=6:raise GameError('Clues must contain six distinct images.')
+            return digests
+        def installed_images(payload):return payload['images']+(payload.get('hardClues') or {}).get('images',[])
         for m in manifests:
             day=date.fromisoformat(m['day'])
             if day.isoformat()!=m['day']:raise GameError('Invalid scheduled date.')
@@ -48,26 +65,26 @@ class ClueSync:
             if len(images)!=6 or len({i.get('sha256') for i in images})!=6:raise GameError('Expected six distinct clue images.')
             identity={k:m[k] for k in ('day','mapId','generation','strategyVersion','sceneRevision')}
             identity['images']=[i.get('sha256') for i in images]
+            variants=m.get('variants',{})
+            if not isinstance(variants,dict):raise GameError('Invalid clue variants.')
+            hard=variants.get('hard')
+            if hard is not None:
+                total=hard.get('wallCount') if isinstance(hard,dict) else None
+                if not isinstance(total,int) or isinstance(total,bool) or total<6 or total!=m.get('sceneWallCount') or hard.get('framing')!='whole-map' or hard.get('policy')!='one-more-portal-v1' or hard.get('counts')!=[1,2,3,4,5,total]:raise GameError('Invalid limited-portal clue coverage.')
+                hard_images=hard.get('images',[])
+                if not isinstance(hard_images,list) or len(hard_images)!=6 or len({i.get('sha256') for i in hard_images})!=6:raise GameError('Expected six distinct limited-portal clues.')
+                identity['hardClues']={'policy':hard['policy'],'counts':hard['counts'],'images':[i.get('sha256') for i in hard_images]}
             manifest_id=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
             with store.connection() as db:prior=db.execute('SELECT * FROM scheduled_clues WHERE day=?',(m['day'],)).fetchone()
             if prior and prior['manifest_id']==manifest_id:
                 payload=json.loads(prior['payload'])
                 try:
-                    for digest in payload['images']:store.clues.image(digest)
+                    for digest in installed_images(payload):store.clues.image(digest)
                     verified.append(payload);continue
                 except GameError:pass
-            digests=[]
-            for image in images:
-                digest=image.get('sha256','');size=image.get('bytes')
-                if not re.fullmatch('[a-f0-9]{64}',digest) or image.get('key')!='images/'+digest+'.png' or not isinstance(size,int) or not 100<=size<=8*1024*1024:raise GameError('Invalid clue image reference.')
-                # Never send the pipeline bearer token to an image URL.
-                url=image.get('url','');host=urlparse(url).hostname or ''
-                if not (host.endswith('.amazonaws.com') and '.s3.' in host):raise GameError('Unexpected clue storage host.')
-                content=self.transport(url,limit=8*1024*1024)
-                if len(content)!=size or hashlib.sha256(content).hexdigest()!=digest:raise GameError('Downloaded clue checksum mismatch.')
-                digests.append(store.clues.install(content))
-            if len(set(digests))!=6:raise GameError('Clues must contain six distinct images.')
-            verified.append(dict(identity,manifestId=manifest_id,images=digests))
+            payload=dict(identity,manifestId=manifest_id,images=download_set(images))
+            if hard is not None:payload['hardClues']={**identity['hardClues'],'images':download_set(hard['images'])}
+            verified.append(payload)
         # Only fully validated sets enter the schedule. An interrupted download
         # cannot replace a working buffer; installed images are immutable.
         with store.transaction() as db:
@@ -84,7 +101,7 @@ class ClueSync:
         ready=[]
         for row in rows:
             try:
-                for digest in json.loads(row['payload'])['images']:store.clues.image(digest)
+                for digest in installed_images(json.loads(row['payload'])):store.clues.image(digest)
                 ready.append(row['day'])
             except GameError:pass
         self.transport(self.url,self.token,body={'readyDays':ready[:90]},limit=65536)

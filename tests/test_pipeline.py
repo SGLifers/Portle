@@ -133,3 +133,47 @@ class PipelineTests(unittest.TestCase):
         self.assertNotIn('SG1',json.dumps(public_view(state)))
         restart=GameStore(self.store.path,self.store.catalog,clock=lambda:self.now,clues=self.clues,schedule_enabled=True)
         self.assertEqual(restart.start('11'),state);self.assertTrue(restart.image(state).startswith(b'\x89PNG'))
+
+    def hard_manifest(self):
+        m=self.data['manifests'][0];m['sceneWallCount']=24;m['framing']='whole-map'
+        m['variants']={'hard':{'policy':'one-more-portal-v1','counts':[1,2,3,4,5,24],'wallCount':24,'framing':'whole-map','images':self.manifest(m['day'],offset=60)['images']}}
+        return m
+
+    def test_hard_clues_import_select_by_user_and_freeze_without_exposing_alternative_images(self):
+        m=self.hard_manifest();self.sync.sync(self.store)
+        self.store.configure_hard_clues('99',True,actor_id='11',guild_id='22',event_id='add');self.now+=timedelta(days=1)
+        normal=self.store.start('11');hard=self.store.start('99')
+        self.assertEqual(normal['puzzle']['map'],hard['puzzle']['map']);self.assertNotEqual(normal['puzzle']['clueImages'],hard['puzzle']['clueImages'])
+        self.assertNotIn('clueVariants',normal['puzzle']);self.assertNotIn('clueVariants',hard['puzzle']);self.assertNotIn('clueDifficulty',json.dumps(public_view(hard)))
+        self.assertEqual(hard['puzzle']['clueDifficulty'],'hard');self.assertNotEqual(self.store.image(normal),self.store.image(hard))
+        self.store.configure_hard_clues('99',False,actor_id='11',guild_id='22',event_id='remove')
+        self.assertEqual(self.store.start('99'),hard)
+        restart=GameStore(self.store.path,self.catalog,clock=lambda:self.now,clues=self.clues,schedule_enabled=True)
+        self.assertEqual(restart.start('99'),hard)
+        for stage in range(6):
+            self.assertTrue(restart.image(hard).startswith(b'\x89PNG'));hard=restart.act(hard['id'],'99',hard['version'],skip=True)
+
+    def test_hard_variant_download_failure_does_not_publish_partial_standard_or_hard_sets(self):
+        m=self.hard_manifest();self.blobs[m['variants']['hard']['images'][4]['url']]=b'corrupt'
+        with self.assertRaises(GameError):self.sync.sync(self.store)
+        with self.store.connection() as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM scheduled_clues').fetchone()[0],0)
+
+    def test_missing_hard_set_never_silently_gives_listed_users_standard_images(self):
+        self.sync.sync(self.store);self.store.configure_hard_clues('99',True,actor_id='11',guild_id='22',event_id='add');self.now+=timedelta(days=1)
+        with self.assertRaisesRegex(GameError,'not available'):self.store.start('99')
+        self.assertTrue(self.store.image(self.store.start('11')))
+
+    def test_hard_mode_enable_requires_pipeline_but_removal_is_always_available(self):
+        self.store.schedule_enabled=False
+        with self.assertRaisesRegex(GameError,'AWS clue pipeline'):self.store.configure_hard_clues('99',True,actor_id='11',guild_id='22',event_id='add')
+        self.store.configure_hard_clues('99',False,actor_id='11',guild_id='22',event_id='remove')
+        self.assertEqual(self.store.hard_clue_users()['total'],0)
+
+    def test_missing_hard_image_is_repaired_and_coverage_metadata_is_validated(self):
+        m=self.hard_manifest();self.sync.sync(self.store)
+        with self.store.connection() as db:payload=json.loads(db.execute('SELECT payload FROM scheduled_clues').fetchone()[0])
+        file=self.clues.root/'images'/(payload['hardClues']['images'][0]+'.png');file.unlink();self.sync.sync(self.store);self.assertTrue(file.is_file())
+        for key,value in [('counts',[1,2,3,4,6,24]),('wallCount',23),('policy','unverified'),('framing','local-perspective')]:
+            old=m['variants']['hard'][key];m['variants']['hard'][key]=value
+            with self.assertRaises(GameError):self.sync.sync(self.store)
+            m['variants']['hard'][key]=old

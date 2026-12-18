@@ -29,6 +29,8 @@ class GameStore:
                 CREATE TABLE IF NOT EXISTS daily_resets(event_id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,user_id TEXT NOT NULL,guild_id TEXT NOT NULL,day TEXT NOT NULL,old_state TEXT,new_round_id TEXT,created_at TEXT NOT NULL);
                 CREATE INDEX IF NOT EXISTS round_owner ON rounds(user_id,mode);
                 CREATE TABLE IF NOT EXISTS scheduled_clues(day TEXT PRIMARY KEY,manifest_id TEXT NOT NULL,payload TEXT NOT NULL,verified_at TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS hard_clue_users(user_id TEXT PRIMARY KEY,enabled INTEGER NOT NULL CHECK(enabled IN (0,1)));
+                CREATE TABLE IF NOT EXISTS hard_clue_audit(event_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,enabled INTEGER NOT NULL,actor_id TEXT NOT NULL,guild_id TEXT NOT NULL,created_at TEXT NOT NULL);
             ''')
             db.execute('INSERT OR IGNORE INTO settings VALUES (?,?)',('seed',secrets.token_hex(32)))
         self.path.chmod(0o600)
@@ -63,6 +65,7 @@ class GameStore:
             if selected is None:raise GameError('The scheduled puzzle map is not in the answer roster.')
             for digest in ready['images']:self.clues.image(digest)
             puzzle={'id':pid,'day':today,'map':selected,'catalogRevision':self.catalog.revision,'clueSource':'manual','clueImages':ready['images'],'cluePack':ready['manifestId'],'strategyVersion':ready['strategyVersion']}
+            if ready.get('hardClues'):puzzle['clueVariants']={'hard':ready['hardClues']}
             db.execute('INSERT INTO puzzles VALUES (?,?)',(pid,json.dumps(puzzle)))
             return puzzle
         seed=db.execute('SELECT value FROM settings WHERE key=?',('seed',)).fetchone()['value']
@@ -88,9 +91,52 @@ class GameStore:
             puzzle=self._puzzle(db,mode)
             row=db.execute('SELECT state FROM rounds WHERE puzzle_id=? AND user_id=?',(puzzle['id'],user_id)).fetchone()
             if row:return json.loads(row['state'])
+            puzzle=self._round_puzzle(db,puzzle,user_id,mode)
             state=new_state(uuid.uuid4().hex,user_id,puzzle,mode)
             db.execute('INSERT INTO rounds VALUES (?,?,?,?,?,?)',(state['id'],puzzle['id'],user_id,mode,json.dumps(state),self.clock().isoformat()))
             return state
+
+    @staticmethod
+    def _round_puzzle(db,puzzle,user_id,mode):
+        puzzle=dict(puzzle);variants=puzzle.pop('clueVariants',{})
+        hard=db.execute('SELECT enabled FROM hard_clue_users WHERE user_id=?',(str(user_id),)).fetchone() if mode=='daily' else None
+        if hard and hard['enabled']:
+            if puzzle.get('clueSource')=='manual':
+                variant=variants.get('hard')
+                if not variant or variant.get('policy')!='one-more-portal-v1':raise GameError('The limited-portal clues are not available for this puzzle yet. Try again after the next daily puzzle.')
+                images=variant.get('images')
+                if not isinstance(images,list) or len(images)!=6 or any(not isinstance(digest,str) or len(digest)!=64 or any(c not in '0123456789abcdef' for c in digest) for digest in images) or len(set(images))!=6:raise GameError('The limited-portal clue set is invalid.')
+                puzzle['clueImages']=list(variant['images']);puzzle['cluePack']+=':hard'
+            puzzle['clueDifficulty']='hard'
+        return puzzle
+
+    @staticmethod
+    def _discord_id(value):
+        value=str(value).strip()
+        if not value.isascii() or not value.isdecimal() or len(value)>20 or not 0<int(value)<2**64:raise GameError('Enter a valid numeric Discord user ID.')
+        return str(int(value))
+
+    def configure_hard_clues(self,user_id,enabled,*,actor_id,guild_id,event_id):
+        """Private, audited global list. Caller must verify the trusted server/admin."""
+        user_id=self._discord_id(user_id)
+        if not isinstance(enabled,bool) or guild_id is None or not event_id:raise GameError('A server administrator interaction is required.')
+        if enabled and self.clues is not None and not self.schedule_enabled:raise GameError('Hard daily clues require the AWS clue pipeline. Configure PORTLE_PIPELINE_URL and PORTLE_PIPELINE_TOKEN before enabling this user.')
+        actor_id=str(actor_id);guild_id=str(guild_id);event_id=str(event_id)
+        with self.transaction() as db:
+            prior=db.execute('SELECT * FROM hard_clue_audit WHERE event_id=?',(event_id,)).fetchone()
+            if prior:
+                if (prior['user_id'],bool(prior['enabled']),prior['actor_id'],prior['guild_id'])!=(user_id,enabled,actor_id,guild_id):raise GameError('This administrator interaction was already used for another request.')
+                return {'userId':user_id,'enabled':enabled}
+            db.execute('INSERT INTO hard_clue_users VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled',(user_id,int(enabled)))
+            db.execute('INSERT INTO hard_clue_audit VALUES (?,?,?,?,?,?)',(event_id,user_id,int(enabled),actor_id,guild_id,self.clock().isoformat()))
+        return {'userId':user_id,'enabled':enabled}
+
+    def hard_clue_users(self,page=1):
+        if not isinstance(page,int) or isinstance(page,bool) or page<1:raise GameError('Choose a positive page number.')
+        with self.connection() as db:
+            count=db.execute('SELECT COUNT(*) FROM hard_clue_users WHERE enabled=1').fetchone()[0]
+            ids=[row['user_id'] for row in db.execute('SELECT user_id FROM hard_clue_users WHERE enabled=1 ORDER BY length(user_id),user_id LIMIT 25 OFFSET ?',((page-1)*25,))]
+        return {'userIds':ids,'total':count,'page':page,'pages':max(1,(count+24)//25)}
 
     @staticmethod
     def _owned(db,round_id,user_id):
